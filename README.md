@@ -44,14 +44,14 @@ Poiché l'estensione non è ancora pubblicata sul Chrome Web Store, puoi install
 
 ## ⚙️ Configurazione delle API Key
 
-Per abilitare tutte le funzionalità avanzate, clicca sull'icona dell'ingranaggio (**Impostazioni**) in basso a sinistra nella dashboard ed inserisci le tue credenziali personali:
+Per abilitare tutte le funzionalità avanzate, clicca sull'icona dell'ingranaggio (**Impostazioni**) in alto a destra nella dashboard ed inserisci le tue credenziali personali:
 
 *   **Chat AI (OpenAI Compatibile):** Endpoint API personalizzabile (default: `https://api.openai.com/v1`) e API key per OpenAI o qualsiasi provider compatibile (DeepSeek, OpenRouter, Groq, Ollama locale, ecc.).
 *   **OpenWeatherMap API Key:** Richiesta per le previsioni meteo. Registrati su [OpenWeatherMap](https://openweathermap.org/) per ottenere una chiave gratuita.
 *   **Spotify Client ID:** Necessario per il widget Spotify. Registra un'applicazione sul [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) e inserisci il Client ID (assicurati di impostare l'URI di reindirizzamento corretto indicato nelle istruzioni di Spotify).
 *   **Google Client ID & Secret:** Richiesti per Google Calendar. Vedi la sezione "Collegare Google Calendar" qui sotto.
 
-*Nota: Le chiavi vengono usate solo per le chiamate ai rispettivi servizi e non vengono mai memorizzate online: tutti i dati rimangono salvati localmente sul tuo browser tramite `localStorage`. L'export backup chiede se includere segreti (default consigliato: esclusi).*
+*Nota: Le chiavi vengono usate solo per le chiamate ai rispettivi servizi e non vengono mai memorizzate online: tutti i dati rimangono salvati localmente sul tuo browser tramite `chrome.storage.local` (layer unificato `AppStorage`). L'export backup chiede se includere segreti (default consigliato: esclusi).*
 
 ---
 

@@ -4,7 +4,8 @@ AppStorage.ready(() => {
     const todoList = document.getElementById('todoList');
     const emptyMessage = document.getElementById('emptyMessage');
 
-    let todos = JSON.parse(AppStorage.getItem('todos')) || [];
+    const storedTodos = AppStorage.getJSON('todos', []);
+    let todos = Array.isArray(storedTodos) ? storedTodos : [];
 
     const saveTodos = () => {
         AppStorage.setItem('todos', JSON.stringify(todos));
@@ -126,6 +127,7 @@ AppStorage.ready(() => {
 
         const todoId = parseInt(li.dataset.id);
         const todoIndex = todos.findIndex(t => t.id === todoId);
+        if (todoIndex === -1) return; // niente splice(-1): non deve eliminare l'ultimo todo
 
         if (e.target.classList.contains('delete-button')) {
             todos.splice(todoIndex, 1);

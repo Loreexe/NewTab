@@ -55,22 +55,11 @@ AppStorage.ready(() => {
         }
     };
 
-    // Lettura delle preferenze salvate
-    let defaultEngineKey = AppStorage.getItem('defaultSearchEngine') || 'google';
-    if (!SEARCH_ENGINES[defaultEngineKey]) defaultEngineKey = 'google';
-
-    let aiSearchEnabled = AppStorage.getItem('aiSearchEnabled') !== 'false';
-
-    // Motore di ricerca attivo
-    let activeEngine = AppStorage.getItem('activeEngine') || defaultEngineKey;
-    // Se activeEngine non è perplexity e il motore standard è cambiato o non esiste, sincronizza
-    if (activeEngine !== 'perplexity') {
-        activeEngine = defaultEngineKey;
-    }
-    // Se la ricerca AI è disattivata, forza il motore standard
-    if (!aiSearchEnabled) {
-        activeEngine = defaultEngineKey;
-    }
+    // Stato iniziale (le stesse letture non vanno duplicate: initSearchEngine
+    // è l'unico punto che legge le preferenze).
+    let defaultEngineKey = 'google';
+    let aiSearchEnabled = true;
+    let activeEngine = 'google';
 
     const engineToggle = document.getElementById('engine-toggle');
     const aiSwitchLabel = document.querySelector('label[for="engine-toggle"]');
@@ -79,17 +68,12 @@ AppStorage.ready(() => {
     // Funzione per aggiornare la visibilità del pulsante AI
     function updateAiButtonVisibility() {
         if (!aiSwitchLabel) return;
-        if (aiSearchEnabled) {
-            aiSwitchLabel.style.display = 'flex';
-            if (engineToggle) engineToggle.style.display = 'none'; // nascosto ma accessibile da label
-        } else {
-            aiSwitchLabel.style.display = 'none';
-            if (engineToggle) {
-                engineToggle.style.display = 'none';
-                engineToggle.checked = false;
-            }
-            activeEngine = defaultEngineKey;
+        aiSwitchLabel.style.display = aiSearchEnabled ? 'flex' : 'none';
+        if (engineToggle) {
+            engineToggle.style.display = 'none'; // il controllo visibile è la label
+            if (!aiSearchEnabled) engineToggle.checked = false;
         }
+        if (!aiSearchEnabled) activeEngine = defaultEngineKey;
     }
 
     // Funzione per aggiornare il logo con effetto transizione
@@ -108,20 +92,21 @@ AppStorage.ready(() => {
         }, 150);
     }
 
-    // Inizializza lo stato all'avvio
+    // Inizializza lo stato all'avvio: unica lettura delle preferenze salvate.
     function initSearchEngine() {
         defaultEngineKey = AppStorage.getItem('defaultSearchEngine') || 'google';
         if (!SEARCH_ENGINES[defaultEngineKey]) defaultEngineKey = 'google';
 
         aiSearchEnabled = AppStorage.getItem('aiSearchEnabled') !== 'false';
 
+        // Ripristina Perplexity solo se la ricerca AI è abilitata.
+        activeEngine = aiSearchEnabled
+            ? (AppStorage.getItem('activeEngine') === 'perplexity' ? 'perplexity' : defaultEngineKey)
+            : defaultEngineKey;
+
         updateAiButtonVisibility();
 
-        if (engineToggle && aiSearchEnabled) {
-            engineToggle.checked = activeEngine === 'perplexity';
-        } else {
-            activeEngine = defaultEngineKey;
-        }
+        if (engineToggle) engineToggle.checked = activeEngine === 'perplexity';
 
         updateSearchLogo();
     }

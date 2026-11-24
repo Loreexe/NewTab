@@ -77,10 +77,6 @@
     position: relative;
 }
 
-.todo-item.moving {
-    transition: transform 0.5s ease;
-}
-
 .todo-item:hover {
     background: #85858561;
 }

@@ -10,7 +10,7 @@
 }
 
 .countdown-form-panel input:focus {
-  border-color: #1DB954;
+  border-color: var(--accent);
   outline: none;
 }
 
@@ -49,11 +49,10 @@
   transform: translateY(-1px);
 }
 
-.countdown-item-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  width: 100%;
+/* Marcatore di stato usato dal ticker per gli elementi scaduti. */
+.countdown-item.expired {
+  border-color: rgba(255, 68, 68, 0.3);
+  background: rgba(255, 68, 68, 0.04);
 }
 
 .countdown-title {
@@ -102,7 +101,7 @@
 .countdown-val {
   font-size: 13px;
   font-weight: 700;
-  color: #1DB954;
+  color: var(--accent);
 }
 
 .countdown-item.imminent .countdown-val {

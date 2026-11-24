@@ -246,7 +246,9 @@ AppStorage.ready(() => {
                 endTime = Date.now() + (timeLeft * 1000);
                 
                 tick();
-                timerInterval = setInterval(tick, 200);
+                // La risoluzione mostrata è al secondo: un tick da 1 s evita
+                // cinque ridisegni al secondo inutili. Il calcolo resta su Date.now.
+                timerInterval = setInterval(tick, 1000);
             }
         });
     }

@@ -20,7 +20,7 @@ AppStorage.ready(() => {
     const rssRefreshBtn = document.getElementById('rss-refresh-btn');
     const rssNewsList = document.getElementById('rss-news-list');
 
-    // Stato derivato da localStorage: ricalcolato da refresh() per riflettere
+    // Stato derivato da AppStorage: ricalcolato da refresh() per riflettere
     // le modifiche fatte nelle Impostazioni senza richiedere un reload della pagina.
     let enabledDefaultTabs = [];
     let iframeTabs = [];
@@ -374,6 +374,7 @@ AppStorage.ready(() => {
     }
 
     function formatRelativeTime(dateStr) {
+        if (!dateStr) return '';
         try {
             const d = new Date(dateStr.replace(/-/g, "/")); // format fix for some RSS date layouts
             if (isNaN(d.getTime())) return dateStr;
@@ -419,7 +420,7 @@ AppStorage.ready(() => {
             card.target = '_blank';
             card.rel = 'noopener noreferrer';
 
-            const titleText = item.title;
+            const titleText = item.title || '';
             const dateText = formatRelativeTime(item.pubDate);
 
             const header = document.createElement('div');
@@ -432,6 +433,7 @@ AppStorage.ready(() => {
             const date = document.createElement('span');
             date.className = 'rss-item-date';
             date.textContent = dateText;
+            if (!dateText) date.style.display = 'none';
 
             header.appendChild(title);
             header.appendChild(date);

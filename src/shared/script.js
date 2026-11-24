@@ -17,6 +17,37 @@ AppStorage.ready(() => {
         });
     }
 
+    // I tre divisori orizzontali (sinistra, destra, todo) condividono lo stesso
+    // ciclo di drag: cursore, blocco degli iframe, salvataggio della larghezza.
+    function bindHorizontalResizer(resizer, handlers) {
+        if (!resizer) return;
+        resizer.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const startX = e.clientX;
+            const state = handlers.onStart ? handlers.onStart() : {};
+
+            disableIframePointerEvents();
+            resizer.classList.add('active');
+            document.body.style.cursor = 'col-resize';
+
+            const doDrag = (moveEvent) => {
+                handlers.onDrag(state, moveEvent.clientX - startX);
+            };
+
+            const stopDrag = () => {
+                enableIframePointerEvents();
+                resizer.classList.remove('active');
+                document.body.style.cursor = '';
+                if (handlers.onStop) handlers.onStop(state);
+                document.removeEventListener('mousemove', doDrag);
+                document.removeEventListener('mouseup', stopDrag);
+            };
+
+            document.addEventListener('mousemove', doDrag);
+            document.addEventListener('mouseup', stopDrag);
+        });
+    }
+
     // Calcola e applica le larghezze delle colonne limitandole per evitare overflow
     function adjustSidebarWidths() {
         const mainWidth = main.clientWidth;
@@ -90,8 +121,8 @@ AppStorage.ready(() => {
     const widgetsActivatedOnce = AppStorage.getItem('widgets_activated_once') === 'true';
 
     // Se almeno un widget della colonna sinistra è attivo, aggiorna widgets_activated_once a true
-    const anyLeftWidgetEnabled = weatherEnabled || chatEnabled || pomodoroEnabled || countdownEnabled || sysmonitorEnabled || stocksEnabled || converterEnabled;
-    if (anyLeftWidgetEnabled && !widgetsActivatedOnce) {
+    const leftWidgetsActive = window.anyLeftWidgetEnabled();
+    if (leftWidgetsActive && !widgetsActivatedOnce) {
         AppStorage.setItem('widgets_activated_once', 'true');
     }
 
@@ -113,7 +144,7 @@ AppStorage.ready(() => {
     if (converterSection) converterSection.style.display = converterEnabled ? 'block' : 'none';
 
     if (leftSidebar && resizerLeft) {
-        if (!anyLeftWidgetEnabled) {
+        if (!leftWidgetsActive) {
             if (!widgetsActivatedOnce) {
                 // Prima attivazione: mostra il segnaposto nella colonna
                 leftSidebar.style.display = '';
@@ -185,6 +216,18 @@ AppStorage.ready(() => {
         'converter-section': '180px'
     };
 
+    // Applica a una sezione l'altezza salvata (o il default), con il minimo
+    // speciale del Pomodoro. La stessa logica serve a tutte le sezioni, ultima compresa.
+    function applySavedWidgetHeight(section) {
+        let savedHeight = AppStorage.getItem(`widget-height-${section.id}`);
+        if (section.id === 'pomodoro-section' && savedHeight && parseInt(savedHeight) < 310) {
+            savedHeight = '310px';
+            AppStorage.setItem('widget-height-pomodoro-section', '310px');
+        }
+        section.style.height = savedHeight || defaultHeights[section.id] || '200px';
+        section.style.flex = '0 0 auto';
+    }
+
     function setupVerticalResizers() {
         if (!leftSidebar) return;
 
@@ -229,14 +272,7 @@ AppStorage.ready(() => {
             section.parentNode.insertBefore(resizer, section.nextSibling);
 
             // Carica l'altezza salvata o usa quella di default
-            let savedHeight = AppStorage.getItem(`widget-height-${section.id}`);
-            if (section.id === 'pomodoro-section' && savedHeight && parseInt(savedHeight) < 310) {
-                savedHeight = '310px';
-                AppStorage.setItem('widget-height-pomodoro-section', '310px');
-            }
-            const defaultH = defaultHeights[section.id] || '200px';
-            section.style.height = savedHeight || defaultH;
-            section.style.flex = '0 0 auto';
+            applySavedWidgetHeight(section);
 
             // Registra l'evento di trascinamento
             resizer.addEventListener('mousedown', (e) => {
@@ -269,105 +305,58 @@ AppStorage.ready(() => {
         }
 
         // Imposta l'ultimo widget in modo che si comporti correttamente
-        const lastSection = sections[sections.length - 1];
-        let savedHeightLast = AppStorage.getItem(`widget-height-${lastSection.id}`);
-        if (lastSection.id === 'pomodoro-section' && savedHeightLast && parseInt(savedHeightLast) < 310) {
-            savedHeightLast = '310px';
-            AppStorage.setItem('widget-height-pomodoro-section', '310px');
-        }
-        const defaultHLast = defaultHeights[lastSection.id] || '200px';
-        
-        lastSection.style.height = savedHeightLast || defaultHLast;
-        lastSection.style.flex = '0 0 auto';
+        applySavedWidgetHeight(sections[sections.length - 1]);
     }
 
     // Esegui la configurazione dei resizer verticali all'avvio
     setupVerticalResizers();
 
     // Gestore per il ridimensionamento sinistro
-    resizerLeft.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = leftSidebar.getBoundingClientRect().width;
-        
-        disableIframePointerEvents();
-        resizerLeft.classList.add('active');
-        document.body.style.cursor = 'col-resize';
-
-        const doDrag = (moveEvent) => {
-            const deltaX = moveEvent.clientX - startX;
+    bindHorizontalResizer(resizerLeft, {
+        onStart: () => ({ startWidth: leftSidebar.getBoundingClientRect().width }),
+        onDrag: ({ startWidth }, deltaX) => {
             const mainWidth = main.clientWidth;
             const rightVisible = rightSidebar && rightSidebar.style.display !== 'none';
             const rightWidth = rightVisible ? rightSidebar.getBoundingClientRect().width : 0;
-            
+
             const mainStyle = window.getComputedStyle(main);
             const gapVal = parseFloat(mainStyle.columnGap) || 0;
             const centroVisible = !document.body.classList.contains('central-column-collapsed');
             const visibleItems = (centroVisible ? 1 : 0) + (rightVisible ? 2 : 0) + 2;
             const totalGaps = (visibleItems - 1) * gapVal;
             const resizerWidths = 4 + (rightVisible ? 4 : 0);
-            
+
             const centroMinWidth = centroVisible ? 200 : 0; // minimo assoluto della colonna centrale
-            
+
             const maxLeftWidth = mainWidth - rightWidth - totalGaps - resizerWidths - centroMinWidth;
             const newWidth = Math.max(200, Math.min(startWidth + deltaX, maxLeftWidth));
             leftSidebar.style.width = `${newWidth}px`;
-        };
-
-        const stopDrag = () => {
-            enableIframePointerEvents();
-            resizerLeft.classList.remove('active');
-            document.body.style.cursor = '';
-            AppStorage.setItem('sidebar-left-width', leftSidebar.style.width);
-            document.removeEventListener('mousemove', doDrag);
-            document.removeEventListener('mouseup', stopDrag);
-        };
-
-        document.addEventListener('mousemove', doDrag);
-        document.addEventListener('mouseup', stopDrag);
+        },
+        onStop: () => AppStorage.setItem('sidebar-left-width', leftSidebar.style.width)
     });
 
     // Gestore per il ridimensionamento destro
-    resizerRight.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        const startX = e.clientX;
-        const startWidth = rightSidebar.getBoundingClientRect().width;
-        
-        disableIframePointerEvents();
-        resizerRight.classList.add('active');
-        document.body.style.cursor = 'col-resize';
-
-        const doDrag = (moveEvent) => {
-            const deltaX = moveEvent.clientX - startX;
+    bindHorizontalResizer(resizerRight, {
+        onStart: () => ({ startWidth: rightSidebar.getBoundingClientRect().width }),
+        onDrag: ({ startWidth }, deltaX) => {
             const mainWidth = main.clientWidth;
             const leftVisible = leftSidebar && leftSidebar.style.display !== 'none';
             const leftWidth = leftVisible ? leftSidebar.getBoundingClientRect().width : 0;
-            
+
             const mainStyle = window.getComputedStyle(main);
             const gapVal = parseFloat(mainStyle.columnGap) || 0;
             const centroVisible = !document.body.classList.contains('central-column-collapsed');
             const visibleItems = (centroVisible ? 1 : 0) + (leftVisible ? 2 : 0) + 2;
             const totalGaps = (visibleItems - 1) * gapVal;
             const resizerWidths = (leftVisible ? 4 : 0) + 4;
-            
+
             const centroMinWidth = centroVisible ? 200 : 0; // minimo assoluto della colonna centrale
-            
+
             const maxRightWidth = mainWidth - leftWidth - totalGaps - resizerWidths - centroMinWidth;
             const newWidth = Math.max(200, Math.min(startWidth - deltaX, maxRightWidth));
             rightSidebar.style.width = `${newWidth}px`;
-        };
-
-        const stopDrag = () => {
-            enableIframePointerEvents();
-            resizerRight.classList.remove('active');
-            document.body.style.cursor = '';
-            AppStorage.setItem('sidebar-right-width', rightSidebar.style.width);
-            document.removeEventListener('mousemove', doDrag);
-            document.removeEventListener('mouseup', stopDrag);
-        };
-
-        document.addEventListener('mousemove', doDrag);
-        document.addEventListener('mouseup', stopDrag);
+        },
+        onStop: () => AppStorage.setItem('sidebar-right-width', rightSidebar.style.width)
     });
 
     // Gestore per il ridimensionamento tra To-Do e Calendario
@@ -383,36 +372,19 @@ AppStorage.ready(() => {
             todoSidebar.style.width = savedTodoWidth;
         }
 
-        resizerTodo.addEventListener('mousedown', (e) => {
-            e.preventDefault();
-            const startX = e.clientX;
-            const startWidth = todoSidebar.getBoundingClientRect().width;
-            
-            disableIframePointerEvents();
-            resizerTodo.classList.add('active');
-            document.body.style.cursor = 'col-resize';
-
-            const doDrag = (moveEvent) => {
-                const deltaX = moveEvent.clientX - startX;
+        bindHorizontalResizer(resizerTodo, {
+            onStart: () => ({ startWidth: todoSidebar.getBoundingClientRect().width }),
+            onDrag: ({ startWidth }, deltaX) => {
                 const centroWidth = document.querySelector('.centro')?.clientWidth || 600;
                 const maxTodoWidth = Math.max(150, Math.min(450, centroWidth - 200));
                 const newWidth = Math.max(150, Math.min(startWidth + deltaX, maxTodoWidth));
                 todoSidebar.style.width = `${newWidth}px`;
-            };
-
-            const stopDrag = () => {
-                enableIframePointerEvents();
-                resizerTodo.classList.remove('active');
-                document.body.style.cursor = '';
+            },
+            onStop: () => {
                 if (!todoSidebar.classList.contains('open')) {
                     AppStorage.setItem('todo-sidebar-width', todoSidebar.style.width);
                 }
-                document.removeEventListener('mousemove', doDrag);
-                document.removeEventListener('mouseup', stopDrag);
-            };
-
-            document.addEventListener('mousemove', doDrag);
-            document.addEventListener('mouseup', stopDrag);
+            }
         });
 
         // Pulisce o ripristina la larghezza inline quando si clicca sul pulsante collassa/espandi

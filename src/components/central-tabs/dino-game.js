@@ -672,11 +672,22 @@ window.DinoGame = (function () {
 
     let isInitialized = false;
 
-    function isInputFocused() {
+    // I tasti del gioco non devono essere intercettati quando l'utente sta
+    // usando un controllo (input, pulsanti, link) o ha un modale aperto.
+    function isUiCapturingKeys() {
         const el = document.activeElement;
-        if (!el) return false;
-        const tag = el.tagName;
-        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+        if (el) {
+            const tag = el.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+                || tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY' || el.isContentEditable) {
+                return true;
+            }
+        }
+        const modals = document.querySelectorAll('.modal');
+        for (let i = 0; i < modals.length; i++) {
+            if (window.getComputedStyle(modals[i]).display !== 'none') return true;
+        }
+        return false;
     }
 
     function setupControls() {
@@ -687,7 +698,7 @@ window.DinoGame = (function () {
             if (!panel || !panel.classList.contains('active')) return;
 
             // Non intercettare tasti se l'utente sta digitando in un input
-            if (isInputFocused()) return;
+            if (isUiCapturingKeys()) return;
 
             if (e.code === 'Space' || e.code === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
                 e.preventDefault();
@@ -707,7 +718,7 @@ window.DinoGame = (function () {
         window.addEventListener('keyup', (e) => {
             const panel = document.getElementById('tab-panel-game');
             if (!panel || !panel.classList.contains('active')) return;
-            if (isInputFocused()) return;
+            if (isUiCapturingKeys()) return;
 
             if (e.code === 'ArrowDown' || e.key === 's' || e.key === 'S') {
                 dino.setDuck(false);
@@ -737,7 +748,7 @@ window.DinoGame = (function () {
 
         ctx = canvas.getContext('2d');
 
-        // Load High Score from localStorage
+        // Carica il record dallo storage unificato (chrome.storage.local)
         try {
             const savedScore = AppStorage.getItem('dino_high_score');
             if (savedScore) highScore = parseInt(savedScore, 10) || 0;

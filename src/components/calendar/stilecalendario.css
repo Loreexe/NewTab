@@ -6,7 +6,7 @@
     flex-direction: row;
     width: 220px; /* Larghezza fissa ancora più compatta quando è aperta */
     background-color: rgba(0, 0, 0, 0.15);
-    border-right: 1px solid rgba(255, 255, 255, 0.05);
+    border-right: 1px solid var(--surface-subtle);
     transition: all 0.3s ease;
     overflow: hidden;
     color: white;
@@ -47,7 +47,7 @@
 
 .resizer-todo:hover::after,
 .resizer-todo.active::after {
-    background-color: #1DB954; /* Colore verde Spotify */
+    background-color: var(--accent); /* Colore verde Spotify */
 }
 
 .resizer-todo:hover,
@@ -120,7 +120,7 @@
 }
 
 .calendars-dropdown-btn {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-subtle);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     color: white;
@@ -226,7 +226,7 @@
     justify-content: space-between;
     align-items: center;
     padding: 8px 12px; /* Più compatto */
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid var(--surface-subtle);
     background: rgba(25, 25, 25, 0.3);
     flex-shrink: 0;
     gap: 8px;
@@ -239,7 +239,7 @@
 }
 
 .nav-arrow {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-subtle);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 50%;
     width: 28px;
@@ -261,7 +261,7 @@
 }
 
 .today-btn {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-subtle);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     color: white;
@@ -275,22 +275,6 @@
 .today-btn:hover {
     background: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.2);
-}
-
-.toggle-sidebar-btn {
-    background: none;
-    border: none;
-    font-size: 15px;
-    cursor: pointer;
-    padding: 6px;
-    color: rgba(255, 255, 255, 0.6);
-    border-radius: 4px;
-    transition: all 0.2s;
-}
-
-.toggle-sidebar-btn:hover {
-    color: white;
-    background: rgba(255, 255, 255, 0.05);
 }
 
 .calendar-period-title {
@@ -368,7 +352,7 @@
 
 /* Add Event Button */
 .add-event-btn {
-    background: #1DB954; /* Spotify Green for Actions */
+    background: var(--accent); /* Spotify Green for Actions */
     color: white;
     border: none;
     width: 28px;
@@ -382,13 +366,13 @@
     justify-content: center;
     transition: all 0.2;
     line-height: 1;
-    box-shadow: 0 2px 8px rgba(29, 185, 84, 0.3);
+    box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.3);
 }
 
 .add-event-btn:hover {
-    background: #1ed760;
+    background: var(--accent-bright);
     transform: scale(1.08);
-    box-shadow: 0 4px 12px rgba(29, 185, 84, 0.5);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.5);
 }
 
 /* ==========================================================================
@@ -503,7 +487,7 @@
 .week-all-day-row, .day-all-day-row {
     display: grid;
     background: rgba(20, 20, 20, 0.15);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid var(--surface-subtle);
     padding: 2px 0;
     flex-shrink: 0;
     min-width: 0;
@@ -606,9 +590,9 @@
     overflow: visible; /* Cambiato da hidden per permettere al tooltip di uscire dal pill */
     background: rgba(66, 133, 244, 0.15);
     border-left-color: #4285F4;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    border-right: 1px solid rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid var(--surface-subtle);
+    border-right: 1px solid var(--surface-subtle);
+    border-bottom: 1px solid var(--surface-subtle);
 }
 
 .event-pill:hover {
@@ -647,7 +631,7 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 12px;
     padding: 12px 14px;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.05);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--surface-subtle);
     color: #fff;
     font-size: 0.82rem;
     line-height: 1.45;
@@ -944,13 +928,13 @@
 }
 
 .btn-cancel:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--surface-subtle);
     border-color: rgba(255, 255, 255, 0.3);
 }
 
 .btn-save {
     padding: 8px 20px;
-    background-color: #1DB954;
+    background-color: var(--accent);
     color: white;
     border: none;
     border-radius: 6px;
@@ -961,7 +945,7 @@
 }
 
 .btn-save:hover {
-    background-color: #1ed760;
+    background-color: var(--accent-bright);
 }
 
 /* ==========================================================================
@@ -997,7 +981,7 @@
     height: 12px;
     border-radius: 50%;
     flex-shrink: 0;
-    background-color: #1DB954;
+    background-color: var(--accent);
 }
 
 .event-detail-body {
@@ -1007,7 +991,7 @@
     background: rgba(255, 255, 255, 0.03);
     padding: 14px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--surface-subtle);
 }
 
 .event-detail-row {
@@ -1047,13 +1031,6 @@
     border-color: #e91429;
 }
 
-.btn-delete.confirm-delete {
-    background-color: #e91429;
-    color: #ffffff;
-    border-color: #ff5263;
-    font-weight: 600;
-    box-shadow: 0 0 10px rgba(233, 20, 41, 0.5);
-}
 
 .calendar-dropdown-divider {
     height: 1px;

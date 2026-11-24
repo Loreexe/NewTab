@@ -52,6 +52,9 @@ AppStorage.ready(() => {
 
     // CPU calculations snapshot
     let lastCpuInfo = null;
+    // Dichiarato prima di updateMetrics: evita il riferimento in TDZ nella
+    // chiamata iniziale (prima era una const dichiarata dopo).
+    let metricsInterval = null;
 
     // Simulated values for fallback
     let simulatedCpu = 22;
@@ -141,6 +144,22 @@ AppStorage.ready(() => {
         }
     }
 
+    // Contesto estensione non più valido: interrompe il polling una sola volta.
+    function stopPollingIfContextLost(context) {
+        if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.lastError) return false;
+        console.warn(`SysMonitor ${context}: contesto estensione non valido, polling interrotto.`);
+        if (metricsInterval) clearInterval(metricsInterval);
+        return true;
+    }
+
+    function stopPollingIfInvalidated(err) {
+        if (err && err.message && err.message.includes('Extension context invalidated')) {
+            if (metricsInterval) clearInterval(metricsInterval);
+            return true;
+        }
+        return false;
+    }
+
     // Refresh monitoring stats
     let cachedBattery = null;
     let batteryInitialized = false;
@@ -188,12 +207,7 @@ AppStorage.ready(() => {
             if (typeof chrome !== 'undefined' && chrome.system && chrome.system.cpu) {
                 try {
                     chrome.system.cpu.getInfo((info) => {
-                        // If extension context was invalidated, lastError will be set
-                        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError) {
-                            console.warn('SysMonitor CPU: contesto estensione non valido, polling interrotto.');
-                            clearInterval(metricsInterval);
-                            return;
-                        }
+                        if (stopPollingIfContextLost('CPU')) return;
                         if (!info || !info.processors) return;
                         if (!lastCpuInfo) {
                             lastCpuInfo = info;
@@ -220,9 +234,7 @@ AppStorage.ready(() => {
                         setProgress('cpu', percent, `${percent}%`);
                     });
                 } catch (e) {
-                    if (e.message && e.message.includes('Extension context invalidated')) {
-                        clearInterval(metricsInterval);
-                    }
+                    stopPollingIfInvalidated(e);
                 }
             } else {
                 simulatedCpu += (Math.random() - 0.5) * 8;
@@ -236,11 +248,7 @@ AppStorage.ready(() => {
             if (typeof chrome !== 'undefined' && chrome.system && chrome.system.memory) {
                 try {
                     chrome.system.memory.getInfo((info) => {
-                        if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError) {
-                            console.warn('SysMonitor RAM: contesto estensione non valido, polling interrotto.');
-                            clearInterval(metricsInterval);
-                            return;
-                        }
+                        if (stopPollingIfContextLost('RAM')) return;
                         if (!info) return;
                         const total = info.capacity;
                         const available = info.availableCapacity;
@@ -250,9 +258,7 @@ AppStorage.ready(() => {
                         setProgress('ram', percent, `${percent}% (${usedGB}G)`);
                     });
                 } catch (e) {
-                    if (e.message && e.message.includes('Extension context invalidated')) {
-                        clearInterval(metricsInterval);
-                    }
+                    stopPollingIfInvalidated(e);
                 }
             } else {
                 simulatedRamPercent += (Math.random() - 0.5) * 0.8;
@@ -274,11 +280,12 @@ AppStorage.ready(() => {
 
     // Build the grid and initialize
     buildMetricsUI();
-    initBattery();
+    // La batteria va inizializzata solo se l'indicatore è effettivamente mostrato.
+    if (config.battery) initBattery();
     updateMetrics();
 
     // Poll ogni 2s (500ms era eccessivo e intasava chrome.system.* + battery)
-    const metricsInterval = setInterval(updateMetrics, 2000);
+    metricsInterval = setInterval(updateMetrics, 2000);
 
     // Detect extension context invalidation and stop polling cleanly
     window.addEventListener('unload', () => clearInterval(metricsInterval));

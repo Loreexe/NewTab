@@ -1,6 +1,6 @@
 /* ============================================================
    POMODORO – Design ispirato alla reference card
-   Palette: dark glassmorphism (#171717) + accent verde #1DB954
+   Palette: dark glassmorphism (#171717) + accent verde Spotify (var(--accent))
    ============================================================ */
 
 /* ── Container principale ─────────────────────────────────── */
@@ -28,7 +28,7 @@
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.45);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--surface-subtle);
   padding-bottom: 8px;
 }
 
@@ -40,7 +40,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-subtle);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 50%;
   color: rgba(255, 255, 255, 0.45);
@@ -51,16 +51,16 @@
 }
 
 .widget-gear-btn:hover {
-  color: #1DB954;
-  background: rgba(29, 185, 84, 0.12);
-  border-color: rgba(29, 185, 84, 0.3);
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.3);
   transform: rotate(45deg);
 }
 
 .widget-plus-btn:hover {
-  color: #1DB954;
-  background: rgba(29, 185, 84, 0.12);
-  border-color: rgba(29, 185, 84, 0.3);
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.3);
   transform: scale(1.1);
 }
 
@@ -92,7 +92,7 @@
   font-size: 12px;
   color: rgba(255, 255, 255, 0.6);
   padding: 8px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--surface-subtle);
 }
 
 .config-row:last-of-type {
@@ -140,7 +140,7 @@
 }
 
 .config-row input:focus {
-  border-bottom-color: #1DB954;
+  border-bottom-color: var(--accent);
   outline: none;
 }
 
@@ -159,7 +159,7 @@
 .stocks-btn-save,
 .countdown-btn-cancel,
 .stocks-btn-cancel {
-  background: #1DB954;
+  background: var(--accent);
   border: none;
   border-radius: 6px;
   color: white;
@@ -174,7 +174,7 @@
 .countdown-btn-save:hover,
 .sysmonitor-btn-save:hover,
 .stocks-btn-save:hover {
-  background: #1ed760;
+  background: var(--accent-bright);
   transform: translateY(-1px);
 }
 
@@ -231,18 +231,18 @@
 /* Anello di progresso */
 .ring-progress {
   fill: none;
-  stroke: #1DB954;
+  stroke: var(--accent);
   stroke-width: 7;
   stroke-linecap: round;
   stroke-dasharray: 390;
   stroke-dashoffset: 0;
   transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1),
               stroke 0.4s ease;
-  filter: drop-shadow(0 0 6px rgba(29, 185, 84, 0.5));
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.5));
 }
 
 /* Colori per le varie modalita */
-.ring-progress.mode-work  { stroke: #1DB954; filter: drop-shadow(0 0 6px rgba(29, 185, 84, 0.55)); }
+.ring-progress.mode-work  { stroke: var(--accent); filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.55)); }
 .ring-progress.mode-short { stroke: #3b9eff; filter: drop-shadow(0 0 6px rgba(59, 158, 255, 0.55)); }
 .ring-progress.mode-long  { stroke: #b066f5; filter: drop-shadow(0 0 6px rgba(176, 102, 245, 0.55)); }
 
@@ -290,9 +290,9 @@
 }
 
 .pomodoro-dot.active {
-  background: #1DB954;
+  background: var(--accent);
   transform: scale(1.2);
-  box-shadow: 0 0 5px rgba(29, 185, 84, 0.6);
+  box-shadow: 0 0 5px rgba(var(--accent-rgb), 0.6);
 }
 
 /* ── Barra controlli: [reset]  [ START / PAUSA ]  [gear] ─── */
@@ -328,16 +328,16 @@
 
 /* Pulsante Start – accento verde */
 .pomodoro-ctrl-btn#pomodoro-start {
-  background: rgba(29, 185, 84, 0.12);
-  border-color: rgba(29, 185, 84, 0.35);
-  color: #1DB954;
-  box-shadow: 0 0 12px rgba(29, 185, 84, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.35);
+  color: var(--accent);
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.12);
 }
 
 .pomodoro-ctrl-btn#pomodoro-start:hover {
-  background: rgba(29, 185, 84, 0.22);
-  border-color: rgba(29, 185, 84, 0.5);
-  box-shadow: 0 0 18px rgba(29, 185, 84, 0.22);
+  background: rgba(var(--accent-rgb), 0.22);
+  border-color: rgba(var(--accent-rgb), 0.5);
+  box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.22);
 }
 
 /* Pulsante Reset – cerchio icona perfetto */

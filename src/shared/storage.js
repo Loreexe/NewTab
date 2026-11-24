@@ -131,6 +131,20 @@
         return k === undefined ? null : k;
     }
 
+    // Legge un valore JSON con fallback: un dato corrotto non deve bloccare
+    // l'inizializzazione di un intero widget.
+    function getJSON(key, fallback) {
+        try {
+            const raw = getItem(key);
+            if (raw === null || raw === undefined || raw === '') return fallback;
+            const parsed = JSON.parse(raw);
+            return parsed === null ? fallback : parsed;
+        } catch (err) {
+            console.warn(`[AppStorage] Valore non JSON per "${key}", uso il fallback:`, err);
+            return fallback;
+        }
+    }
+
     // Restituisce una Promise risolta quando tutte le scritture pendenti sono persistite.
     // Da usare prima di window.location.reload() o di una navigazione.
     function flush() {
@@ -244,7 +258,7 @@
         while (readyQueue.length) runCallback(readyQueue.shift());
     });
 
-    const api = { getItem, setItem, removeItem, clear, key, keys, flush, ready };
+    const api = { getItem, setItem, removeItem, clear, key, keys, getJSON, flush, ready };
     Object.defineProperty(api, 'length', { get: () => keys().length });
     window.AppStorage = api;
 })();

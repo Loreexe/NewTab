@@ -43,10 +43,6 @@ AppStorage.ready(() => {
         const category = categorySelect.value;
         const units = unitsMap[category];
 
-        // Remember previously selected units if they exist in the new category
-        const prev1 = unit1Select.value;
-        const prev2 = unit2Select.value;
-
         unit1Select.innerHTML = '';
         unit2Select.innerHTML = '';
 

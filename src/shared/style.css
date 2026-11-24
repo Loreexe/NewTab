@@ -1,3 +1,11 @@
+/* Palette condivisa da tutti i widget (style.css è il primo foglio caricato). */
+:root {
+  --accent: #1DB954;
+  --accent-bright: #1ed760;
+  --accent-rgb: 29, 185, 84;
+  --surface-subtle: rgba(255, 255, 255, 0.05);
+}
+
 /* Imposta lo stile generale del body */
 body {
   margin: 0;
@@ -19,7 +27,7 @@ body.spotify-disabled {
   grid-template-rows: auto 1fr;
 }
 body.spotify-disabled footer {
-  display: none !important;
+  display: none;
 }
 
 
@@ -47,7 +55,7 @@ body.spotify-disabled footer {
   background: rgba(25, 25, 25, 0.55);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--surface-subtle);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: row;
@@ -69,14 +77,14 @@ body.spotify-disabled footer {
   background: rgba(25, 25, 25, 0.55);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--surface-subtle);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   padding: 10px 10px; /* Spaziatura interna */
 }
 
 .sezioni_laterali {
   background: rgba(255, 255, 255, 0.03); /* Vetro leggermente più chiaro per evidenziare lo stacco */
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--surface-subtle);
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
   padding: 10px;
   margin-bottom: 0px;
@@ -115,7 +123,7 @@ body.spotify-disabled footer {
 
 .resizer:hover::after,
 .resizer.active::after {
-  background-color: #1DB954; /* Colore verde Spotify per l'accento */
+  background-color: var(--accent); /* Colore verde Spotify per l'accento */
 }
 
 .resizer:hover,
@@ -156,7 +164,7 @@ body.spotify-disabled footer {
 
 .resizer-v:hover::after,
 .resizer-v.active::after {
-  background-color: #1DB954;
+  background-color: var(--accent);
 }
 
 .resizer-v:hover,
@@ -166,9 +174,9 @@ body.spotify-disabled footer {
 
 /* Layout flex per colonna sinistra quando ci sono più widget attivi */
 .sidebar-left.has-both-widgets {
-  display: flex !important;
-  flex-direction: column !important;
-  overflow-y: auto !important;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
 }
 
 /* Stile per il segnaposto "Aggiungi Widget" */
@@ -187,8 +195,8 @@ body.spotify-disabled footer {
 }
 
 .add-widget-placeholder:hover {
-  border-color: #1DB954; /* Verde Spotify per accento */
-  background: rgba(29, 185, 84, 0.05);
+  border-color: var(--accent); /* Verde Spotify per accento */
+  background: rgba(var(--accent-rgb), 0.05);
   transform: scale(0.98);
 }
 
@@ -202,12 +210,12 @@ body.spotify-disabled footer {
 }
 
 .add-widget-placeholder:hover .add-widget-content {
-  color: #1DB954;
+  color: var(--accent);
 }
 
 .add-widget-icon {
   font-size: 24px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--surface-subtle);
   padding: 10px;
   border-radius: 50%;
   display: flex;
@@ -217,7 +225,7 @@ body.spotify-disabled footer {
 }
 
 .add-widget-placeholder:hover .add-widget-icon {
-  background: rgba(29, 185, 84, 0.15);
+  background: rgba(var(--accent-rgb), 0.15);
 }
 
 .add-widget-text {
@@ -259,7 +267,7 @@ body.spotify-disabled footer {
   font-weight: 600;
   letter-spacing: 0.5px;
   color: rgba(255, 255, 255, 0.85);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--surface-subtle);
   padding-bottom: 6px;
 }
 
@@ -268,7 +276,7 @@ body.spotify-disabled footer {
 .sysmonitor-config-panel {
   width: 100%;
   background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--surface-subtle);
   border-radius: 8px;
   padding: 10px;
   margin-bottom: 12px;

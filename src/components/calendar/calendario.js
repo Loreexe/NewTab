@@ -36,7 +36,6 @@ AppStorage.ready(() => {
     let currentSelectedEvent = null;
 
     // UI Elements
-    const calendarContainer = document.getElementById('calendar-container');
     const appContainer = document.getElementById('calendar-app-container');
     
     const toggleDropdownBtn = document.getElementById('calendar-toggle-dropdown');
@@ -116,12 +115,7 @@ AppStorage.ready(() => {
         ttTimeIcon.textContent = isAllDay ? '📅' : '🕐';
         const ttTimeText = document.createElement('span');
         if (isAllDay) {
-            const sStr = start.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-            const eDate = new Date(end);
-            eDate.setDate(eDate.getDate() - 1);
-            ttTimeText.textContent = (start.toDateString() === eDate.toDateString() || isNaN(eDate.getTime()))
-                ? sStr
-                : sStr + ' → ' + eDate.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' });
+            ttTimeText.textContent = formatAllDayRange(start, end, false);
         } else {
             const sStr = start.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
             const st = start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -212,16 +206,7 @@ AppStorage.ready(() => {
     }
 
     // ── OAuth2 Google Calendar Helpers (Authorization Code + PKCE) ──
-    function getRedirectUri() {
-        try {
-            return (typeof chrome !== 'undefined' && chrome.identity && chrome.identity.getRedirectURL)
-                ? chrome.identity.getRedirectURL()
-                : "";
-        } catch (e) {
-            return "";
-        }
-    }
-    const REDIRECT_URI = getRedirectUri();
+    const REDIRECT_URI = window.AppOAuth.getRedirectUri();
     const SCOPES = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly";
     const AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
     const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
@@ -259,7 +244,7 @@ AppStorage.ready(() => {
     }
 
     function buildAuthErrorMessage(errorMsg) {
-        const redirectUri = getRedirectUri() || '(chrome.identity non disponibile)';
+        const redirectUri = REDIRECT_URI || '(chrome.identity non disponibile)';
         const lower = (errorMsg || '').toLowerCase();
 
         if (lower.includes('only one web auth flow')) {
@@ -273,15 +258,7 @@ AppStorage.ready(() => {
                 + "e incolla il Client Secret copiato da Google Cloud Console (inizia con GOCSPX-).";
         }
 
-        const isUserCancel = lower.includes('did not approve')
-            || lower.includes('access_denied')
-            || lower.includes('access denied')
-            || lower.includes('user cancel')
-            || lower.includes('cancelled')
-            || lower.includes('canceled')
-            || lower.includes('window closed')
-            || lower.includes('popup closed');
-        if (isUserCancel) {
+        if (window.AppOAuth.isUserCancel(errorMsg)) {
             return null;
         }
         const isMismatch = lower.includes('redirect_uri_mismatch')
@@ -776,7 +753,9 @@ AppStorage.ready(() => {
 
             const eventStart = new Date(event.start.dateTime);
             const eventEnd = new Date(event.end.dateTime || event.start.dateTime);
-            return eventStart <= dayEnd && eventEnd >= dayStart;
+            // Intervallo semi-aperto: un evento che termina esattamente a mezzanotte
+            // appartiene al giorno precedente e non deve comparire anche il giorno dopo.
+            return eventStart < dayEnd && eventEnd > dayStart;
         }
         return false;
     }
@@ -1157,6 +1136,44 @@ AppStorage.ready(() => {
         return hex;
     }
 
+    // Helper condivisi dalle viste giorno/settimana: colonna orari, indicatore
+    // dell'ora corrente e formattazione degli intervalli "tutto il giorno".
+    function buildTimeLabelColumn() {
+        const labelCol = document.createElement('div');
+        labelCol.className = 'time-label-column';
+        for (let i = 0; i < 24; i++) {
+            const label = document.createElement('div');
+            label.className = 'time-label';
+            label.textContent = `${i.toString().padStart(2, '0')}:00`;
+            labelCol.appendChild(label);
+        }
+        return labelCol;
+    }
+
+    function addCurrentTimeIndicator(column) {
+        const now = new Date();
+        const currentPositionMins = now.getHours() * 40 + (now.getMinutes() / 60) * 40;
+        const indicator = document.createElement('div');
+        indicator.className = 'current-time-indicator';
+        indicator.style.top = `${currentPositionMins}px`;
+        column.appendChild(indicator);
+    }
+
+    function formatAllDayRange(start, end, withYear) {
+        const startOpts = { weekday: 'long', day: 'numeric', month: 'long' };
+        const endOpts = { day: 'numeric', month: 'long' };
+        if (withYear) {
+            startOpts.year = 'numeric';
+            endOpts.year = 'numeric';
+        }
+        const sStr = start.toLocaleDateString('it-IT', startOpts);
+        const eDate = new Date(end);
+        eDate.setDate(eDate.getDate() - 1);
+        return (start.toDateString() === eDate.toDateString() || isNaN(eDate.getTime()))
+            ? sStr
+            : sStr + ' → ' + eDate.toLocaleDateString('it-IT', endOpts);
+    }
+
     function renderDayView() {
         if (!viewContainer) return;
         viewContainer.innerHTML = '';
@@ -1169,15 +1186,7 @@ AppStorage.ready(() => {
         timeGrid.style.gridTemplateColumns = '50px minmax(0, 1fr)';
 
         // Populate Time Labels Column
-        const labelCol = document.createElement('div');
-        labelCol.className = 'time-label-column';
-        for (let i = 0; i < 24; i++) {
-            const label = document.createElement('div');
-            label.className = 'time-label';
-            label.textContent = `${i.toString().padStart(2, '0')}:00`;
-            labelCol.appendChild(label);
-        }
-        timeGrid.appendChild(labelCol);
+        timeGrid.appendChild(buildTimeLabelColumn());
 
         // Columns Container
         const colsContainer = document.createElement('div');
@@ -1190,12 +1199,7 @@ AppStorage.ready(() => {
         const isToday = currentDate.toDateString() === new Date().toDateString();
         if (isToday) {
             dayCol.classList.add('today-column');
-            const now = new Date();
-            const currentPositionMins = now.getHours() * 40 + (now.getMinutes() / 60) * 40;
-            const indicator = document.createElement('div');
-            indicator.className = 'current-time-indicator';
-            indicator.style.top = `${currentPositionMins}px`;
-            dayCol.appendChild(indicator);
+            addCurrentTimeIndicator(dayCol);
         }
 
         // Click on column to create event
@@ -1397,15 +1401,7 @@ AppStorage.ready(() => {
         timeGrid.style.gridTemplateColumns = '50px minmax(0, 1fr)';
 
         // Time labels
-        const labelCol = document.createElement('div');
-        labelCol.className = 'time-label-column';
-        for (let i = 0; i < 24; i++) {
-            const label = document.createElement('div');
-            label.className = 'time-label';
-            label.textContent = `${i.toString().padStart(2, '0')}:00`;
-            labelCol.appendChild(label);
-        }
-        timeGrid.appendChild(labelCol);
+        timeGrid.appendChild(buildTimeLabelColumn());
 
         // 5. Columns Container (7 columns)
         const colsContainer = document.createElement('div');
@@ -1419,12 +1415,7 @@ AppStorage.ready(() => {
             const isDayToday = colDate.toDateString() === new Date().toDateString();
             if (isDayToday) {
                 col.classList.add('today-column');
-                const now = new Date();
-                const currentPositionMins = now.getHours() * 40 + (now.getMinutes() / 60) * 40;
-                const indicator = document.createElement('div');
-                indicator.className = 'current-time-indicator';
-                indicator.style.top = `${currentPositionMins}px`;
-                col.appendChild(indicator);
+                addCurrentTimeIndicator(col);
             }
 
             // Click to create event on this date
@@ -1741,16 +1732,9 @@ AppStorage.ready(() => {
         if (detailDot) detailDot.style.backgroundColor = event.calendarColor || '#1DB954';
 
         if (detailDate) {
-            const sStr = start.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-            if (isAllDay) {
-                const eDate = new Date(end);
-                eDate.setDate(eDate.getDate() - 1);
-                detailDate.textContent = (start.toDateString() === eDate.toDateString() || isNaN(eDate.getTime()))
-                    ? sStr
-                    : sStr + ' → ' + eDate.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-            } else {
-                detailDate.textContent = sStr;
-            }
+            detailDate.textContent = isAllDay
+                ? formatAllDayRange(start, end, true)
+                : start.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
         }
 
         if (detailTimeRow && detailTime) {
@@ -1824,20 +1808,23 @@ AppStorage.ready(() => {
         // 1. Inizializza con Calendario Locale
         calendars = [LOCAL_CALENDAR];
 
-        // 2. Sincronizza con Google Calendar se esiste una sessione
-        if (isGoogleCalendarConnected()) {
+        // 2. Sincronizza con Google Calendar solo se la tab è attiva: con la tab
+        //    disattivata non serve interrogare l'API a ogni nuova scheda.
+        const googleTabActive = isCalendarTabEnabled();
+        if (!isGoogleCalendarConnected()) {
+            setGoogleState('disconnected', '');
+        } else if (googleTabActive) {
             const gCals = await fetchCalendars();
             if (gCals && gCals.length > 0) {
                 calendars = [LOCAL_CALENDAR, ...gCals];
             }
-        } else {
-            setGoogleState('disconnected', '');
         }
 
         // 3. Riconcilia la selezione con i calendari effettivamente disponibili.
         //    Senza questo, un elenco salvato che non contiene i nuovi ID Google
         //    li escluderebbe da ogni richiesta, senza alcun errore visibile.
-        if (activeCalendars !== null) {
+        //    Se Google non è stato interrogato, non toccare la selezione salvata.
+        if (activeCalendars !== null && (googleTabActive || !isGoogleCalendarConnected())) {
             const available = new Set(calendars.map(c => c.id));
             const reconciled = activeCalendars.filter(id => available.has(id));
             if (reconciled.length !== activeCalendars.length) {

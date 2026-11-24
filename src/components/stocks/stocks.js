@@ -11,7 +11,8 @@ AppStorage.ready(() => {
     const listContainer = document.getElementById('stocks-list');
 
     // Default assets: BTC, ETH, AAPL, TSLA
-    let assets = JSON.parse(AppStorage.getItem('stocks_assets')) || [
+    const storedAssets = AppStorage.getJSON('stocks_assets', null);
+    let assets = Array.isArray(storedAssets) ? storedAssets : [
         { symbol: 'BTC', name: 'Bitcoin', type: 'crypto', apiId: 'bitcoin' },
         { symbol: 'ETH', name: 'Ethereum', type: 'crypto', apiId: 'ethereum' },
         { symbol: 'AAPL', name: 'Apple Inc.', type: 'stock', yahooSymbol: 'AAPL' },
@@ -78,12 +79,12 @@ AppStorage.ready(() => {
                 if (cancelFormBtn) cancelFormBtn.disabled = true;
                 if (symbolInput) symbolInput.disabled = true;
 
-                const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 10000);
-
                 try {
-                    const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${rawSymbol}?interval=1d&range=1d`, { signal: controller.signal });
-                    clearTimeout(timeoutId);
+                    const response = await window.AppNet.fetchWithTimeout(
+                        `https://query1.finance.yahoo.com/v8/finance/chart/${rawSymbol}?interval=1d&range=1d`,
+                        {},
+                        10000
+                    );
                     if (response.ok) {
                         const data = await response.json();
                         if (data.chart && data.chart.result && data.chart.result[0]) {
@@ -139,8 +140,21 @@ AppStorage.ready(() => {
         return `<path d="M 0,${height / 2} L ${width},${y2}" class="sparkline-path" opacity="0.5" />`;
     }
 
+    // Evita richieste sovrapposte (intervallo, visibilitychange, add/remove).
+    let pricesInFlight = false;
+
     // Fetch live prices and render (with 5-min cache to survive 429/CORS)
     async function fetchAndRenderPrices() {
+        if (pricesInFlight) return;
+        pricesInFlight = true;
+        try {
+            await fetchAndRenderPricesInner();
+        } finally {
+            pricesInFlight = false;
+        }
+    }
+
+    async function fetchAndRenderPricesInner() {
         if (!listContainer || document.hidden) return;
         
         // Show loading state initially if empty
@@ -164,10 +178,11 @@ AppStorage.ready(() => {
         if (cryptoAssets.length > 0) {
             const ids = cryptoAssets.map(a => a.apiId).join(',');
             try {
-                const controller = new AbortController();
-                const t = setTimeout(() => controller.abort(), 12000);
-                const response = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`, { signal: controller.signal });
-                clearTimeout(t);
+                const response = await window.AppNet.fetchWithTimeout(
+                    `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`,
+                    {},
+                    12000
+                );
                 if (response.ok) {
                     const data = await response.json();
                     cryptoAssets.forEach(a => {
@@ -192,10 +207,11 @@ AppStorage.ready(() => {
             try {
                 await Promise.all(stockAssets.map(async (asset) => {
                     try {
-                        const controller = new AbortController();
-                        const t = setTimeout(() => controller.abort(), 12000);
-                        const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(asset.yahooSymbol)}?interval=1h&range=5d`, { signal: controller.signal });
-                        clearTimeout(t);
+                        const response = await window.AppNet.fetchWithTimeout(
+                            `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(asset.yahooSymbol)}?interval=1h&range=5d`,
+                            {},
+                            12000
+                        );
                         if (response.ok) {
                             const data = await response.json();
                             if (data.chart && data.chart.result && data.chart.result[0]) {
@@ -256,15 +272,15 @@ AppStorage.ready(() => {
             return;
         }
 
-        function esc(s) {
-            return window.AppSanitize ? window.AppSanitize.escapeHtml(s) : String(s);
-        }
-
+        let namesChanged = false;
         assets.forEach(asset => {
             let data = prices[asset.symbol];
 
-            // Override name if resolved by API
-            if (data && data.name) asset.name = data.name;
+            // Override name if resolved by API (persistito una volta a fine render)
+            if (data && data.name && data.name !== asset.name) {
+                asset.name = data.name;
+                namesChanged = true;
+            }
 
             const isNegative = data ? data.change < 0 : false;
             let priceFormatted = 'N/D';
@@ -335,6 +351,10 @@ AppStorage.ready(() => {
 
             listContainer.appendChild(itemDiv);
         });
+
+        if (namesChanged) {
+            AppStorage.setItem('stocks_assets', JSON.stringify(assets));
+        }
     }
 
     // Refresh prices every 60 seconds (30s hammerava i rate-limit gratuiti)

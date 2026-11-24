@@ -13,7 +13,7 @@
     background: rgba(0, 0, 0, 0.35);
     padding: 4px;
     border-radius: 30px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--surface-subtle);
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
@@ -40,13 +40,13 @@
 
 .central-tab:hover {
     color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--surface-subtle);
 }
 
 .central-tab.active {
     color: #ffffff;
-    background-color: #1DB954;
-    box-shadow: 0 4px 12px rgba(29, 185, 84, 0.25);
+    background-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.25);
 }
 
 /* Tab Panels Carousel */
@@ -94,7 +94,7 @@
    ========================================================================== */
 body.central-column-collapsed .centro,
 body.central-column-collapsed #resizer-todo {
-    display: none !important;
+    display: none;
 }
 
 /* RSS News Reader Style */
@@ -183,7 +183,7 @@ body.central-column-collapsed #resizer-todo {
 }
 
 .rss-item:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-subtle);
     border-color: rgba(255, 255, 255, 0.08);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -270,7 +270,7 @@ body.central-column-collapsed #resizer-todo {
     width: 24px;
     height: 24px;
     border: 2.5px solid rgba(255, 255, 255, 0.1);
-    border-top: 2.5px solid #1DB954;
+    border-top: 2.5px solid var(--accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -336,8 +336,8 @@ body.central-column-collapsed #resizer-todo {
 }
 
 #dino-score {
-    color: #1DB954;
-    text-shadow: 0 0 8px rgba(29, 185, 84, 0.4);
+    color: var(--accent);
+    text-shadow: 0 0 8px rgba(var(--accent-rgb), 0.4);
 }
 
 .dino-canvas-container {
@@ -414,7 +414,7 @@ body.central-column-collapsed #resizer-todo {
 
 .dino-btn {
     margin-top: 6px;
-    background: #1DB954;
+    background: var(--accent);
     color: #ffffff;
     border: none;
     padding: 7px 22px;
@@ -423,14 +423,14 @@ body.central-column-collapsed #resizer-todo {
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-    box-shadow: 0 4px 12px rgba(29, 185, 84, 0.3);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
     outline: none;
 }
 
 .dino-btn:hover {
-    background: #1ed760;
+    background: var(--accent-bright);
     transform: scale(1.04);
-    box-shadow: 0 6px 16px rgba(29, 185, 84, 0.45);
+    box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.45);
 }
 
 .dino-controls-hint {

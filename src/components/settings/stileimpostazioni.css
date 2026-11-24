@@ -106,7 +106,7 @@
 
 .tab-btn:hover {
     color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--surface-subtle);
 }
 
 .tab-btn.active {
@@ -192,25 +192,6 @@
 }
 
 /* Gestione Lista Link */
-.links-manager-container {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 150px;
-    margin-bottom: 15px;
-    overflow: hidden;
-}
-
-.links-manager-list {
-    border: 1px solid #333333;
-    border-radius: 8px;
-    background-color: #1a1a1a;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    padding: 5px;
-    flex: 1;
-}
-
 .link-manager-item {
     display: flex;
     align-items: center;
@@ -230,14 +211,6 @@
     gap: 10px;
     flex: 1;
     min-width: 0;
-}
-
-.link-item-preview {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-    background-color: transparent;
-    border-radius: 4px;
 }
 
 .link-item-details {
@@ -304,33 +277,6 @@
     color: #ff6666;
 }
 
-/* Form di aggiunta e modifica link */
-.add-link-form {
-    border-top: 1px solid #333333;
-    padding-top: 15px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    flex-shrink: 0;
-}
-
-.add-link-form h3 {
-    margin: 0;
-    font-size: 14px;
-    color: #e6e6e6;
-}
-
-.add-link-row {
-    display: flex;
-    gap: 8px;
-}
-
-.add-link-row input {
-    flex: 1;
-    padding: 8px;
-    font-size: 13px;
-}
-
 .add-link-btn {
     padding: 8px 12px;
     background-color: #4CAF50;
@@ -362,65 +308,6 @@
 
 .cancel-edit-btn:hover {
     background-color: #666666;
-}
-
-/* Gestione Categorie */
-.category-manager-container {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    overflow: hidden;
-}
-
-.category-list {
-    border: 1px solid #333333;
-    border-radius: 8px;
-    background-color: #1a1a1a;
-    overflow-y: auto;
-    margin-bottom: 15px;
-    flex: 1;
-    padding: 5px;
-}
-
-.category-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 15px;
-    border-bottom: 1px solid #2a2a2a;
-    font-size: 14px;
-    color: #ffffff;
-}
-
-.category-item:last-child {
-    border-bottom: none;
-}
-
-.category-name {
-    font-weight: 500;
-}
-
-/* Pulsante di salvataggio fisso in basso a destra del modale */
-.save-settings-container {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: auto;
-    padding-top: 15px;
-    border-top: 1px solid #333333;
-    flex-shrink: 0;
-}
-
-.save-btn {
-    width: 100%;
-    padding: 12px;
-    background-color: #4CAF50;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 15px;
-    font-weight: bold;
-    transition: background-color 0.3s ease;
 }
 
 /* Switch toggle */
@@ -477,8 +364,8 @@
 }
 
 .switch-input-wrapper input:checked + .switch-slider {
-    background-color: #1DB954; /* Colore verde Spotify / Accent */
-    border-color: #1ed760;
+    background-color: var(--accent); /* Colore verde Spotify / Accent */
+    border-color: var(--accent-bright);
 }
 
 .switch-input-wrapper input:checked + .switch-slider:before {
@@ -500,7 +387,7 @@
 }
 
 .nested-settings.hidden {
-    display: none !important;
+    display: none;
 }
 
 /* Gestione Central Tabs */
@@ -542,7 +429,7 @@
 }
 
 .add-iframe-form-row input:focus, .add-rss-form-row input:focus {
-    border-color: #1DB954;
+    border-color: var(--accent);
 }
 
 .settings-help-text {
@@ -556,7 +443,7 @@
 /* Backup and Restore Cards */
 .backup-action-card {
     background: rgba(255, 255, 255, 0.02);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--surface-subtle);
     padding: 15px;
     border-radius: 8px;
     transition: all 0.3s ease;
@@ -596,6 +483,7 @@
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     display: none;
     justify-content: flex-end;
+    flex-shrink: 0;
     z-index: 100;
     box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6);
 }
@@ -617,6 +505,7 @@
 }
 
 .save-btn {
+    width: 100%;
     background-color: #4CAF50;
     color: white;
     border: none;
@@ -689,7 +578,7 @@
 }
 
 .version-badge-stale {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-subtle);
     color: #aaaaaa;
     border-color: rgba(255, 255, 255, 0.12);
 }

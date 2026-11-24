@@ -1,6 +1,16 @@
 AppStorage.ready(() => {
     // chat.js - Gestore della chat con integrazione avatar e visualizzazione premium
 
+    // Widget disattivato: non serve caricare il parser Markdown né costruire la UI.
+    // Le Impostazioni ricaricano la pagina quando il flag cambia.
+    if (AppStorage.getItem('chat_enabled') !== 'true') return;
+
+    // Migrazione una tantum del modello legacy (prima avveniva dentro un getter,
+    // quindi a ogni invio).
+    if (AppStorage.getItem('chat_model') === 'gemini-2.5-flash') {
+      AppStorage.setItem('chat_model', 'gemini-1.5-flash');
+    }
+
     function getApiKey() {
       return (AppStorage.getItem("chat_api_key") || AppStorage.getItem("gemini_api_key") || "").trim();
     }
@@ -9,22 +19,15 @@ AppStorage.ready(() => {
       let endpoint = (AppStorage.getItem("chat_endpoint") || "").trim();
       const apiKey = getApiKey();
 
+      const providers = window.AI_PROVIDERS || {};
       if (!endpoint || !/^https?:\/\//i.test(endpoint)) {
         const provider = AppStorage.getItem("chat_provider");
-        const defaultEndpoints = {
-          openai: "https://api.openai.com/v1",
-          gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
-          deepseek: "https://api.deepseek.com",
-          openrouter: "https://openrouter.ai/api/v1",
-          groq: "https://api.groq.com/openai/v1",
-          ollama: "http://localhost:11434/v1"
-        };
-        if (provider && defaultEndpoints[provider]) {
-          endpoint = defaultEndpoints[provider];
+        if (provider && providers[provider]) {
+          endpoint = providers[provider].endpoint;
         } else if (apiKey.startsWith("AIzaSy")) {
-          endpoint = "https://generativelanguage.googleapis.com/v1beta/openai";
+          endpoint = providers.gemini ? providers.gemini.endpoint : "https://generativelanguage.googleapis.com/v1beta/openai";
         } else {
-          endpoint = "https://api.openai.com/v1";
+          endpoint = providers.openai ? providers.openai.endpoint : "https://api.openai.com/v1";
         }
       }
 
@@ -39,26 +42,15 @@ AppStorage.ready(() => {
     }
 
     function getChatModel() {
-      let custom = (AppStorage.getItem("chat_model") || "").trim();
-      if (custom === "gemini-2.5-flash") {
-        custom = "gemini-1.5-flash";
-        try { AppStorage.setItem("chat_model", "gemini-1.5-flash"); } catch (e) {}
-      }
+      const custom = (AppStorage.getItem("chat_model") || "").trim();
       if (custom) {
         return custom;
       }
 
       const provider = AppStorage.getItem("chat_provider");
-      const defaultModels = {
-        openai: "gpt-4o-mini",
-        gemini: "gemini-1.5-flash",
-        deepseek: "deepseek-chat",
-        openrouter: "deepseek/deepseek-r1:free",
-        groq: "llama-3.3-70b-versatile",
-        ollama: "llama3"
-      };
-      if (provider && defaultModels[provider]) {
-        return defaultModels[provider];
+      const providers = window.AI_PROVIDERS || {};
+      if (provider && providers[provider]) {
+        return providers[provider].model;
       }
 
       const endpoint = getChatEndpoint();
@@ -79,16 +71,9 @@ AppStorage.ready(() => {
     const inputField = document.getElementById("ai-chat-input");
     const sendButton = document.getElementById("ai-chat-send-btn") || document.querySelector(".ai-chat-button");
 
-    let chatHistory = [];
-    try {
-      const storedHistory = AppStorage.getItem("chat_history");
-      if (storedHistory) {
-        chatHistory = JSON.parse(storedHistory) || [];
-        if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
-      }
-    } catch (e) {
-      chatHistory = [];
-    }
+    const storedHistory = AppStorage.getJSON('chat_history', []);
+    let chatHistory = Array.isArray(storedHistory) ? storedHistory : [];
+    if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
 
     function saveChatHistory() {
       try {
@@ -252,19 +237,43 @@ AppStorage.ready(() => {
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
 
-    if (chatHistory.length > 0) {
-      chatHistory.forEach(item => {
-        const sender = (item.role === "user") ? "user" : "ai";
-        const text = getMessageText(item);
-        if (text && text !== "(nessuna risposta)" && !text.startsWith("⚠️")) {
-          addAiChatMessage(text, sender, sender === "ai");
-        }
+    // Il parser Markdown (40 KB) serve solo alla chat: viene caricato on-demand
+    // e non a ogni apertura della nuova scheda.
+    let markedLoading = null;
+    function loadMarkedScript() {
+      if (window.marked) return Promise.resolve();
+      if (markedLoading) return markedLoading;
+      markedLoading = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = 'shared/marked.min.js';
+        script.onload = () => resolve();
+        script.onerror = () => {
+          markedLoading = null;
+          console.warn('[Chat] Parser Markdown non disponibile: uso testo semplice.');
+          resolve();
+        };
+        document.head.appendChild(script);
       });
-    } else if (!getApiKey() && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(getChatEndpoint())) {
-      addAiChatMessage("⚠️ Configura la tua API Key nelle impostazioni (⚙️) per iniziare a chattare.", "ai");
-    } else {
-      addAiChatMessage(`Ciao ${getProfileName()}! Come posso aiutarti oggi? 💫`, "ai");
+      return markedLoading;
     }
+
+    function renderInitialMessages() {
+      if (chatHistory.length > 0) {
+        chatHistory.forEach(item => {
+          const sender = (item.role === "user") ? "user" : "ai";
+          const text = getMessageText(item);
+          if (text && text !== "(nessuna risposta)" && !text.startsWith("⚠️")) {
+            addAiChatMessage(text, sender, sender === "ai");
+          }
+        });
+      } else if (!getApiKey() && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(getChatEndpoint())) {
+        addAiChatMessage("⚠️ Configura la tua API Key nelle impostazioni (⚙️) per iniziare a chattare.", "ai");
+      } else {
+        addAiChatMessage(`Ciao ${getProfileName()}! Come posso aiutarti oggi? 💫`, "ai");
+      }
+    }
+
+    loadMarkedScript().then(renderInitialMessages);
 
     // Indicatore versione (per verificare che l'estensione sia aggiornata)
     const chatHeader = document.querySelector('.ai-chat-header-title');
@@ -294,6 +303,7 @@ AppStorage.ready(() => {
         return;
       }
 
+      await loadMarkedScript();
       isSending = true;
       addAiChatMessage(text, "user");
       inputField.value = "";
@@ -324,8 +334,6 @@ AppStorage.ready(() => {
 
       try {
         const model = getChatModel();
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 45000);
 
         const messages = [
           { role: "system", content: getSystemInstruction() },
@@ -351,16 +359,14 @@ AppStorage.ready(() => {
           }
         }
 
-        const response = await fetch(endpoint, {
+        const response = await window.AppNet.fetchWithTimeout(endpoint, {
           method: "POST",
           headers: headers,
           body: JSON.stringify({
             model: model,
             messages: messages
-          }),
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
+          })
+        }, 45000);
 
         if (!response.ok) {
           let errorData = null;
@@ -402,9 +408,6 @@ AppStorage.ready(() => {
         isSending = false;
       }
     }
-
-    // Espone sendAiChatMessage globalmente per compatibilità (nessun onclick inline in HTML)
-    window.sendAiChatMessage = sendAiChatMessage;
 
     // Eventi: invio con click e con Enter
     if (sendButton) {

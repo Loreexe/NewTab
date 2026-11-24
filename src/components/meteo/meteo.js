@@ -20,11 +20,6 @@ AppStorage.ready(() => {
       '50n': 'images/weather/mist.svg'
     };
 
-    function esc(s) {
-      if (window.AppSanitize) return window.AppSanitize.escapeHtml(s);
-      return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-    }
-
     function renderWeatherData(data, isCached = false) {
       const hourlyContainer = document.getElementById('hourly');
       const dailyContainer = document.getElementById('daily');
@@ -186,10 +181,7 @@ AppStorage.ready(() => {
       let data;
       try {
         const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&appid=${encodeURIComponent(apiKey)}&units=metric&lang=it`;
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
-        const response = await fetch(forecastUrl, { signal: controller.signal });
-        clearTimeout(timeoutId);
+        const response = await window.AppNet.fetchWithTimeout(forecastUrl, {}, 15000);
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
@@ -200,7 +192,8 @@ AppStorage.ready(() => {
           const cached = AppStorage.getItem('weather_full_cache');
           if (cached) {
             const c = JSON.parse(cached);
-            if (c && c.data && (Date.now() - c.ts < 24 * 60 * 60 * 1000)) {
+            if (c && c.data && (Date.now() - c.ts < 24 * 60 * 60 * 1000)
+                && String(c.lat) === String(lat) && String(c.lon) === String(lon)) {
               renderWeatherData(c.data, true);
               return;
             }

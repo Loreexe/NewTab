@@ -2,7 +2,7 @@
 
 /* Spotify Connect Button */
 .spotify-connect-btn {
-  background-color: #1db954;
+  background-color: var(--accent);
   color: white;
   border: none;
   padding: 6px 18px;
@@ -13,14 +13,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 4px 12px rgba(29, 185, 84, 0.3);
+  box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.3);
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .spotify-connect-btn:hover {
-  background-color: #1ed760;
+  background-color: var(--accent-bright);
   transform: scale(1.04);
-  box-shadow: 0 6px 16px rgba(29, 185, 84, 0.45);
+  box-shadow: 0 6px 16px rgba(var(--accent-rgb), 0.45);
 }
 
 .spotify-connect-btn:active {
@@ -49,7 +49,7 @@
   background: rgba(25, 25, 25, 0.55);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--surface-subtle);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   box-sizing: border-box;
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -63,7 +63,7 @@
   background: rgba(18, 18, 18, 0.85); /* Slightly darker for readability */
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(29, 185, 84, 0.2);
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
@@ -121,13 +121,13 @@
 #cantante {
   font-size: 10px;
   color: #b3b3b3;
-  margin-top: 1px !important;
+  margin-top: 1px;
   transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .music-player:hover #cantante {
   font-size: 11px;
-  margin-top: 3px !important;
+  margin-top: 3px;
 }
 
 /* Center Section: Playback Controls & Progress Bar */
@@ -175,12 +175,12 @@
 }
 
 #pulsanteplay {
-  color: #ffffff !important;
+  color: #ffffff;
   font-size: 24px;
 }
 
 #pulsanteplay:hover {
-  color: #1DB954 !important;
+  color: var(--accent);
   transform: scale(1.1);
 }
 
@@ -208,14 +208,14 @@
 
 .progress {
   height: 100%;
-  background-color: #1db954;
+  background-color: var(--accent);
   border-radius: 2px;
   width: 0%;
   transition: width 0.1s linear;
 }
 
 .progress-bar:hover .progress {
-  background-color: #1ed760;
+  background-color: var(--accent-bright);
 }
 
 .progress-bar:hover {
@@ -297,6 +297,6 @@
 }
 
 .volume-slider::-webkit-slider-thumb:hover {
-  background: #1DB954;
+  background: var(--accent);
   transform: scale(1.15);
 }

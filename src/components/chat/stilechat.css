@@ -2,13 +2,13 @@
 
 /* Contenitore Sezione Chat nella Sidebar (Glass Hologram Panel) */
 #chat-section {
-    background: linear-gradient(180deg, rgba(30, 30, 40, 0.35) 0%, rgba(20, 20, 25, 0.5) 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.05) !important;
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.03), 0 8px 32px rgba(0, 0, 0, 0.25) !important;
+    background: linear-gradient(180deg, rgba(30, 30, 40, 0.35) 0%, rgba(20, 20, 25, 0.5) 100%);
+    border: 1px solid var(--surface-subtle);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.03), 0 8px 32px rgba(0, 0, 0, 0.25);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
-    padding: 12px !important;
-    border-radius: 16px !important;
+    padding: 12px;
+    border-radius: 16px;
 }
 
 .ai-chat-container {    
@@ -31,7 +31,7 @@
 }
 
 .ai-chat-header-icon {
-    color: #1DB954; /* Colore verde coerente con Spotify/Calendario */
+    color: var(--accent); /* Colore verde coerente con Spotify/Calendario */
     animation: pulseIcon 2.5s infinite ease-in-out;
     display: block;
 }
@@ -59,9 +59,9 @@
 .ai-chat-status-dot {
     width: 6px;
     height: 6px;
-    background-color: #1DB954; /* Verde Spotify dell'estensione */
+    background-color: var(--accent); /* Verde Spotify dell'estensione */
     border-radius: 50%;
-    box-shadow: 0 0 6px #1DB954;
+    box-shadow: 0 0 6px var(--accent);
     animation: statusPulse 1.8s infinite ease-in-out;
 }
 
@@ -148,7 +148,7 @@
 .ai-chat-ai-avatar {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #1ed760; /* Verde Spotify coordinato */
+    color: var(--accent-bright); /* Verde Spotify coordinato */
 }
 
 /* Avatar Utente (Vetro Chiaro) */
@@ -221,7 +221,7 @@
     padding: 2px 5px;
     border-radius: 4px;
     color: #60a5fa; /* Accento blu/azzurro coerente */
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--surface-subtle);
 }
 
 .ai-chat-ai-bubble pre {
@@ -292,8 +292,8 @@
 
 .ai-chat-input-area:focus-within {
     background: rgba(0, 0, 0, 0.28);
-    border-color: rgba(29, 185, 84, 0.4); /* Glow verde Spotify coordinato */
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 0 10px rgba(29, 185, 84, 0.15);
+    border-color: rgba(var(--accent-rgb), 0.4); /* Glow verde Spotify coordinato */
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1), 0 0 10px rgba(var(--accent-rgb), 0.15);
 }
 
 .ai-chat-input {
@@ -329,11 +329,11 @@
 }
 
 .ai-chat-button:hover {
-    background: #1ed760; /* Verde Spotify attivo */
-    border-color: #1DB954;
+    background: var(--accent-bright); /* Verde Spotify attivo */
+    border-color: var(--accent);
     color: #ffffff;
     transform: scale(1.08) rotate(-15deg);
-    box-shadow: 0 4px 12px rgba(29, 185, 84, 0.45);
+    box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.45);
 }
 
 .ai-chat-button:active {
@@ -355,5 +355,5 @@
 }
 
 .sidebar-left.only-chat .ai-chat-container {
-    height: 100% !important;
+    height: 100%;
 }

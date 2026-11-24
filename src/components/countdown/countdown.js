@@ -11,7 +11,8 @@ AppStorage.ready(() => {
     const saveFormBtn = document.getElementById('countdown-save-form');
     const listContainer = document.getElementById('countdown-list');
 
-    let countdowns = JSON.parse(AppStorage.getItem('countdowns')) || [];
+    const storedCountdowns = AppStorage.getJSON('countdowns', []);
+    let countdowns = Array.isArray(storedCountdowns) ? storedCountdowns : [];
 
     // Setup input min date to today
     if (dateInput) {

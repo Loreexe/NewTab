@@ -10,7 +10,7 @@ AppStorage.ready(() => {
     const tabContents = document.querySelectorAll('.tab-content');
 
     // API & Weather inputs
-    const chatKeyInput = document.getElementById('settings-chat-key') || document.getElementById('settings-gemini-key');
+    const chatKeyInput = document.getElementById('settings-chat-key');
     const chatEndpointInput = document.getElementById('settings-chat-endpoint');
     const chatModelInput = document.getElementById('settings-chat-model');
     const chatProviderSelect = document.getElementById('settings-chat-provider');
@@ -18,14 +18,7 @@ AppStorage.ready(() => {
     const latInput = document.getElementById('settings-weather-lat');
     const lonInput = document.getElementById('settings-weather-lon');
 
-    const PROVIDER_DEFAULTS = {
-        openai: { endpoint: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
-        gemini: { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-1.5-flash' },
-        deepseek: { endpoint: 'https://api.deepseek.com', model: 'deepseek-chat' },
-        openrouter: { endpoint: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-r1:free' },
-        groq: { endpoint: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
-        ollama: { endpoint: 'http://localhost:11434/v1', model: 'llama3' }
-    };
+    const PROVIDER_DEFAULTS = window.AI_PROVIDERS || {};
 
     if (chatProviderSelect) {
         chatProviderSelect.addEventListener('change', () => {
@@ -54,6 +47,27 @@ AppStorage.ready(() => {
     const defaultSearchEngineSelect = document.getElementById('settings-default-search-engine');
     const saveSettingsContainer = document.getElementById('save-settings-container');
 
+    // Tabella unica degli switch: chiave di storage e default. Usata sia per
+    // caricare lo stato all'apertura sia per salvarlo, evitando 16 blocchi copiati.
+    const WIDGET_TOGGLES = [
+        { el: weatherEnabledToggle, key: 'weather_enabled', defaultOn: false },
+        { el: chatEnabledToggle, key: 'chat_enabled', defaultOn: false },
+        { el: spotifyEnabledToggle, key: 'spotify_enabled', defaultOn: true },
+        { el: pomodoroEnabledToggle, key: 'pomodoro_enabled', defaultOn: false },
+        { el: countdownEnabledToggle, key: 'countdown_enabled', defaultOn: false },
+        { el: sysmonitorEnabledToggle, key: 'sysmonitor_enabled', defaultOn: false },
+        { el: stocksEnabledToggle, key: 'stocks_enabled', defaultOn: false },
+        { el: converterEnabledToggle, key: 'converter_enabled', defaultOn: false }
+    ];
+
+    function readToggleState(key, defaultOn) {
+        const raw = AppStorage.getItem(key);
+        if (raw === null) return defaultOn;
+        // Mantiene la semantica storica: Spotify è attivo salvo "false", gli altri
+        // sono attivi solo con "true".
+        return defaultOn ? raw !== 'false' : raw === 'true';
+    }
+
     function showSaveButton() {
         if (saveSettingsContainer) {
             saveSettingsContainer.classList.add('visible');
@@ -67,12 +81,7 @@ AppStorage.ready(() => {
     }
 
     function getExtensionRedirectUri() {
-        try {
-            if (typeof chrome !== 'undefined' && chrome.identity && chrome.identity.getRedirectURL) {
-                return chrome.identity.getRedirectURL();
-            }
-        } catch (e) { /* ignore */ }
-        return 'chrome.identity non disponibile';
+        return (window.AppOAuth && window.AppOAuth.getRedirectUri()) || 'chrome.identity non disponibile';
     }
 
     function setupRedirectCopy(inputId) {
@@ -218,7 +227,7 @@ AppStorage.ready(() => {
     }
 
     function optimizeImage(file, callback) {
-        // Limite 5MB input per evitare OOM; output max ~100KB per non saturare localStorage
+        // Limite 5MB input per evitare OOM; output max ~100KB per non saturare lo storage
         if (file && file.size > 5 * 1024 * 1024) {
             alert('Immagine troppo grande (max 5MB). Scegli un file più piccolo.');
             return;
@@ -909,38 +918,11 @@ AppStorage.ready(() => {
     // 4. Open Settings Modal logic
     settingsBtn.addEventListener('click', () => {
         // Load Widget toggles state
-        if (weatherEnabledToggle) {
-            weatherEnabledToggle.checked = AppStorage.getItem('weather_enabled') === 'true';
-            weatherEnabledToggle.dispatchEvent(new Event('change'));
-        }
-        if (chatEnabledToggle) {
-            chatEnabledToggle.checked = AppStorage.getItem('chat_enabled') === 'true';
-            chatEnabledToggle.dispatchEvent(new Event('change'));
-        }
-        if (spotifyEnabledToggle) {
-            spotifyEnabledToggle.checked = AppStorage.getItem('spotify_enabled') !== 'false';
-            spotifyEnabledToggle.dispatchEvent(new Event('change'));
-        }
-        if (pomodoroEnabledToggle) {
-            pomodoroEnabledToggle.checked = AppStorage.getItem('pomodoro_enabled') === 'true';
-            pomodoroEnabledToggle.dispatchEvent(new Event('change'));
-        }
-        if (countdownEnabledToggle) {
-            countdownEnabledToggle.checked = AppStorage.getItem('countdown_enabled') === 'true';
-            countdownEnabledToggle.dispatchEvent(new Event('change'));
-        }
-        if (sysmonitorEnabledToggle) {
-            sysmonitorEnabledToggle.checked = AppStorage.getItem('sysmonitor_enabled') === 'true';
-            sysmonitorEnabledToggle.dispatchEvent(new Event('change'));
-        }
-        if (stocksEnabledToggle) {
-            stocksEnabledToggle.checked = AppStorage.getItem('stocks_enabled') === 'true';
-            stocksEnabledToggle.dispatchEvent(new Event('change'));
-        }
-        if (converterEnabledToggle) {
-            converterEnabledToggle.checked = AppStorage.getItem('converter_enabled') === 'true';
-            converterEnabledToggle.dispatchEvent(new Event('change'));
-        }
+        WIDGET_TOGGLES.forEach(({ el, key, defaultOn }) => {
+            if (!el) return;
+            el.checked = readToggleState(key, defaultOn);
+            el.dispatchEvent(new Event('change'));
+        });
 
         if (chatProviderSelect) {
             chatProviderSelect.value = AppStorage.getItem('chat_provider') || 'openai';
@@ -1060,30 +1042,9 @@ AppStorage.ready(() => {
     // 8. Save Settings globally (both API keys and Categories/Links structure)
     saveBtn.addEventListener('click', () => {
         // Save Widget states
-        if (weatherEnabledToggle) {
-            AppStorage.setItem('weather_enabled', weatherEnabledToggle.checked ? 'true' : 'false');
-        }
-        if (chatEnabledToggle) {
-            AppStorage.setItem('chat_enabled', chatEnabledToggle.checked ? 'true' : 'false');
-        }
-        if (spotifyEnabledToggle) {
-            AppStorage.setItem('spotify_enabled', spotifyEnabledToggle.checked ? 'true' : 'false');
-        }
-        if (pomodoroEnabledToggle) {
-            AppStorage.setItem('pomodoro_enabled', pomodoroEnabledToggle.checked ? 'true' : 'false');
-        }
-        if (countdownEnabledToggle) {
-            AppStorage.setItem('countdown_enabled', countdownEnabledToggle.checked ? 'true' : 'false');
-        }
-        if (sysmonitorEnabledToggle) {
-            AppStorage.setItem('sysmonitor_enabled', sysmonitorEnabledToggle.checked ? 'true' : 'false');
-        }
-        if (stocksEnabledToggle) {
-            AppStorage.setItem('stocks_enabled', stocksEnabledToggle.checked ? 'true' : 'false');
-        }
-        if (converterEnabledToggle) {
-            AppStorage.setItem('converter_enabled', converterEnabledToggle.checked ? 'true' : 'false');
-        }
+        WIDGET_TOGGLES.forEach(({ el, key }) => {
+            if (el) AppStorage.setItem(key, el.checked ? 'true' : 'false');
+        });
 
         // Save Central Column tab selections
         const enabledCentralTabs = [];
@@ -1109,8 +1070,9 @@ AppStorage.ready(() => {
             if (!hasIframeTabs) {
                 const proceed = confirm(
                     'Attenzione: hai disattivato tutte le tab della Colonna Centrale.\n\n' +
-                    'La colonna centrale (Calendario, Notizie e Giochino) verrà rimossa dalla pagina ' +
+                    'La colonna centrale (Calendario, Notizie, Giochino e To-Do) verrà rimossa dalla pagina ' +
                     'e le altre due colonne si espanderanno per occupare lo spazio.\n\n' +
+                    'Il To-Do resta salvato, ma non sarà visibile finché non riattiverai una tab.\n\n' +
                     'Puoi sempre riattivarle da Impostazioni > Colonna Centrale.\n\n' +
                     'Vuoi continuare?'
                 );
@@ -1123,15 +1085,7 @@ AppStorage.ready(() => {
         AppStorage.setItem('central_tabs_enabled', JSON.stringify(enabledCentralTabs));
 
         // Se l'utente attiva almeno uno dei widget della colonna sinistra, salva widgets_activated_once
-        const weatherActive = weatherEnabledToggle ? weatherEnabledToggle.checked : false;
-        const chatActive = chatEnabledToggle ? chatEnabledToggle.checked : false;
-        const pomodoroActive = pomodoroEnabledToggle ? pomodoroEnabledToggle.checked : false;
-        const countdownActive = countdownEnabledToggle ? countdownEnabledToggle.checked : false;
-        const sysmonitorActive = sysmonitorEnabledToggle ? sysmonitorEnabledToggle.checked : false;
-        const stocksActive = stocksEnabledToggle ? stocksEnabledToggle.checked : false;
-        const converterActive = converterEnabledToggle ? converterEnabledToggle.checked : false;
-
-        if (weatherActive || chatActive || pomodoroActive || countdownActive || sysmonitorActive || stocksActive || converterActive) {
+        if (window.anyLeftWidgetEnabled()) {
             AppStorage.setItem('widgets_activated_once', 'true');
         }
 
@@ -1201,12 +1155,8 @@ AppStorage.ready(() => {
 
         settingsModal.style.display = 'none';
 
-        // Applica le modifiche. La colonna centrale si aggiorna senza reload tramite
-        // CentralTabs.refresh(); il reload resta per il resto dei moduli che non
-        // espongono un refresh (widget sinistra, footer Spotify, ricerca).
-        if (typeof window.CentralTabs?.refresh === 'function') {
-            window.CentralTabs.refresh();
-        }
+        // Il reload applica tutte le modifiche: non serve un refresh intermedio
+        // della colonna centrale, che verrebbe comunque ricostruita dal reload.
         AppStorage.flush().finally(() => window.location.reload());
     });
 
@@ -1424,10 +1374,16 @@ AppStorage.ready(() => {
                 const SENSITIVE_KEYS = new Set([
                     'chat_api_key', 'gemini_api_key', 'weather_api_key',
                     'spotify_client_id', 'google_client_id', 'google_client_secret',
-                    'spotify_access_token', 'spotify_refresh_token', 'spotify_expires_at', 'spotify_code_verifier',
+                    'spotify_access_token', 'spotify_refresh_token', 'spotify_expires_at',
                     'google_calendar_access_token', 'google_calendar_expires_at',
-                    'google_calendar_refresh_token', 'google_code_verifier'
+                    'google_calendar_refresh_token'
                 ]);
+                // Cache e cronologia chat non sono impostazioni: tenerle fuori dal
+                // backup evita file gonfi e la copia dei contenuti delle conversazioni.
+                const VOLATILE_KEYS = new Set([
+                    'chat_history', 'weather_full_cache', 'stocks_cache', 'version_check_cache'
+                ]);
+                const VOLATILE_PREFIXES = ['rss_cache_'];
                 const includeSecrets = confirm(
                     'Esportare anche le API key e i token OAuth?\n\n' +
                     'OK = includi tutto (comodo ma il file conterrà segreti in chiaro, non condividerlo).\n' +
@@ -1437,6 +1393,7 @@ AppStorage.ready(() => {
                 for (let i = 0; i < AppStorage.length; i++) {
                     const key = AppStorage.key(i);
                     if (!includeSecrets && SENSITIVE_KEYS.has(key)) continue;
+                    if (VOLATILE_KEYS.has(key) || VOLATILE_PREFIXES.some(prefix => key.startsWith(prefix))) continue;
                     const rawVal = AppStorage.getItem(key);
                     if (rawVal === null || rawVal === undefined) continue;
 

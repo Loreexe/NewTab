@@ -1,14 +1,6 @@
 AppStorage.ready(() => {
-    // Spotify Config Constants
-    function getSpotifyRedirectUri() {
-        try {
-            if (typeof chrome !== 'undefined' && chrome.identity && chrome.identity.getRedirectURL) {
-                return chrome.identity.getRedirectURL();
-            }
-        } catch (e) { /* ignore */ }
-        return "";
-    }
-    const REDIRECT_URI = getSpotifyRedirectUri();
+    // Redirect URI ricavato dall'helper OAuth condiviso con Google Calendar.
+    const REDIRECT_URI = window.AppOAuth.getRedirectUri();
     const SCOPES = "user-read-playback-state user-modify-playback-state";
 
     // State variables
@@ -21,6 +13,7 @@ AppStorage.ready(() => {
     let isMuted = false;
     let lastActionTime = 0; // Timestamp of the last user interaction
     let lastFetchTime = 0;  // Timestamp of the last API fetch to prevent spamming
+    let rateLimitedUntil = 0; // Timestamp fino al quale rispettare il Retry-After di Spotify
 
     // UI elements
     const spotifyLoginContainer = document.getElementById("spotify-login-container");
@@ -105,12 +98,7 @@ AppStorage.ready(() => {
                 : null;
             if (lastErr || !redirectUrl) {
                 const errorMsg = lastErr || "Nessun URL di reindirizzamento restituito.";
-                const lower = errorMsg.toLowerCase();
-                const isUserCancel = lower.includes("did not approve")
-                    || lower.includes("access_denied") || lower.includes("access denied")
-                    || lower.includes("user cancel") || lower.includes("cancelled")
-                    || lower.includes("canceled") || lower.includes("window closed");
-                if (isUserCancel) {
+                if (window.AppOAuth.isUserCancel(errorMsg)) {
                     console.warn("Spotify auth annullato dall'utente, nessun alert.");
                     return;
                 }
@@ -118,7 +106,7 @@ AppStorage.ready(() => {
 
                 // "Authorization page could not be loaded" typically means the Redirect URI
                 // in the Spotify Developer Dashboard doesn't match chrome.identity.getRedirectURL().
-                const redirectUri = (typeof chrome !== 'undefined' && chrome.identity && chrome.identity.getRedirectURL) ? chrome.identity.getRedirectURL() : "(non disponibile)";
+                const redirectUri = REDIRECT_URI || "(non disponibile)";
                 const isUriMismatch = errorMsg.toLowerCase().includes("could not be loaded") ||
                                       errorMsg.toLowerCase().includes("not be loaded");
                 if (isUriMismatch) {
@@ -182,7 +170,7 @@ AppStorage.ready(() => {
         }
     }
 
-    // Save tokens to localStorage
+    // Salva i token nello storage unificato
     function saveTokens(data) {
         AppStorage.setItem("spotify_access_token", data.access_token);
         if (data.refresh_token) {
@@ -199,10 +187,7 @@ AppStorage.ready(() => {
         if (!refreshToken || !clientId || !navigator.onLine) return null;
 
         try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-            const response = await fetch("https://accounts.spotify.com/api/token", {
+            const response = await window.AppNet.fetchWithTimeout("https://accounts.spotify.com/api/token", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/x-www-form-urlencoded"
@@ -211,10 +196,8 @@ AppStorage.ready(() => {
                     client_id: clientId,
                     grant_type: "refresh_token",
                     refresh_token: refreshToken
-                }),
-                signal: controller.signal
-            });
-            clearTimeout(timeoutId);
+                })
+            }, 8000);
 
             if (!response.ok) {
                 // Esegui il logout solo se Spotify dichiara esplicitamente il token non valido/revocato (400 Bad Request)
@@ -324,6 +307,12 @@ AppStorage.ready(() => {
             return;
         }
 
+        // Se Spotify ci ha chiesto di rallentare (Retry-After), vale anche per le
+        // chiamate forzate del polling: altrimenti continueremmo a colpire l'API.
+        if (Date.now() < rateLimitedUntil) {
+            return;
+        }
+
         // Prevent spamming the API: limit fetches to once every 3 seconds unless forced
         if (!force && (Date.now() - lastFetchTime < 3000)) {
             return;
@@ -340,16 +329,11 @@ AppStorage.ready(() => {
         }
 
         try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-            const response = await fetch("https://api.spotify.com/v1/me/player", {
+            const response = await window.AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player", {
                 headers: {
                     Authorization: `Bearer ${token}`
-                },
-                signal: controller.signal
-            });
-            clearTimeout(timeoutId);
+                }
+            }, 8000);
 
             if (response.status === 204 || response.status === 404) {
                 // No active playback
@@ -377,7 +361,8 @@ AppStorage.ready(() => {
                 } else if (response.status === 429) {
                     const retryAfter = parseInt(response.headers.get("Retry-After"), 10) || 10;
                     console.warn(`[Spotify] Rate limited (429). Retry after ${retryAfter}s`);
-                    lastFetchTime = Date.now() + (retryAfter * 1000);
+                    // Vale per tutti i percorsi, compreso il polling forzato.
+                    rateLimitedUntil = Date.now() + (retryAfter * 1000);
                 } else {
                     console.warn(`[Spotify] Risposta API non riuscita: HTTP ${response.status}`);
                 }
