@@ -1,3 +1,5 @@
+import { AppStorage } from '../../shared/storage.js';
+
 AppStorage.ready(() => {
     // DOM Elements
     const categorySelect = document.getElementById('converter-category');

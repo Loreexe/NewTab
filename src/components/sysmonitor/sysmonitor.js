@@ -1,3 +1,6 @@
+import { AppStorage } from '../../shared/storage.js';
+import { AppIcons } from '../../shared/icons.js';
+
 AppStorage.ready(() => {
     // Widget disabilitato: non serve inizializzare UI, API native e polling.
     // Le Impostazioni ricaricano la pagina quando il flag cambia.
@@ -85,7 +88,7 @@ AppStorage.ready(() => {
             itemDiv.className = 'metric-circle-item';
             itemDiv.id = `metric-item-${metric}`;
 
-            let icon = window.AppIcons ? window.AppIcons.getSvg(metric) : '';
+            let icon = AppIcons ? AppIcons.getSvg(metric) : '';
             let name = 'Indicatore';
 
             switch (metric) {

@@ -1,0 +1,22 @@
+{
+  "name": "custom-new-tab-dev-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tooling di sviluppo, test e screenshot per Custom New Tab. Non fa parte dell'estensione MV3 in src/.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "test:visual": "node tools/screenshots.mjs",
+    "test:e2e": "node tools/verify-phase1.mjs && node tools/verify-phase2.mjs && node tools/verify-phase3.mjs && node tools/verify-phase4.mjs && node tools/verify-phase6.mjs",
+    "check:syntax": "node tools/check-syntax.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "playwright": "1.65.1",
+    "vitest": "^5.1.2"
+  }
+}

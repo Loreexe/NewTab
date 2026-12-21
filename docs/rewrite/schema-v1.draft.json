@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 2,
+  "sourceVersion": "1.2.2",
+  "status": "draft-phase-0",
+  "notes": [
+    "Bozza dello schema v2 ricavata dal codice v1.2.2. Da validare contro docs/rewrite/inventory-storage.md.",
+    "In v1.2.2 quasi tutti i valori sono salvati come stringhe (booleani 'true'/'false', numeri come stringa, JSON string). La migrazione v2 deve interpretare il formato legacy e produrre valori tipizzati.",
+    "secret=true: mai esposto ai tool agente, escluso dal backup salvo scelta esplicita, candidato a chrome.storage.session per gli access token.",
+    "volatile=true: escluso dal backup.",
+    "backup=false: stato transitorio/effimero o contenuto privato (es. chat_history) non incluso nel backup.",
+    "Chiavi dinamiche (prefix): rss_cache_<hash>, widget-height-<sectionId>."
+  ],
+  "internalKeys": [
+    "__appstorage_migrated_v1"
+  ],
+  "keys": [
+    { "key": "weather_enabled", "type": "boolean", "legacyType": "boolean-string", "default": false },
+    { "key": "chat_enabled", "type": "boolean", "legacyType": "boolean-string", "default": false },
+    { "key": "spotify_enabled", "type": "boolean", "legacyType": "boolean-string", "default": true },
+    { "key": "pomodoro_enabled", "type": "boolean", "legacyType": "boolean-string", "default": false },
+    { "key": "countdown_enabled", "type": "boolean", "legacyType": "boolean-string", "default": false },
+    { "key": "sysmonitor_enabled", "type": "boolean", "legacyType": "boolean-string", "default": false },
+    { "key": "stocks_enabled", "type": "boolean", "legacyType": "boolean-string", "default": false },
+    { "key": "converter_enabled", "type": "boolean", "legacyType": "boolean-string", "default": false },
+    { "key": "widgets_activated_once", "type": "boolean", "legacyType": "boolean-string", "default": false },
+
+    { "key": "defaultSearchEngine", "type": "string", "legacyType": "string", "default": "google", "enum": ["google", "bing", "duckduckgo", "brave", "ecosia", "yahoo"] },
+    { "key": "aiSearchEnabled", "type": "boolean", "legacyType": "boolean-string", "default": true },
+    { "key": "activeEngine", "type": "string", "legacyType": "string", "default": "google", "volatile": true },
+
+    { "key": "central_tabs_enabled", "type": "array", "legacyType": "json", "default": ["calendar", "rss", "game"] },
+    { "key": "central_tabs_iframes", "type": "array", "legacyType": "json", "default": [] },
+    { "key": "active_central_tab", "type": "string", "legacyType": "string", "default": "calendar", "backup": false },
+
+    { "key": "weather_api_key", "type": "string", "legacyType": "string", "default": "", "secret": true },
+    { "key": "weather_lat", "type": "string", "legacyType": "string", "default": "38.100470" },
+    { "key": "weather_lon", "type": "string", "legacyType": "string", "default": "13.353646" },
+    { "key": "weather_full_cache", "type": "json", "legacyType": "json-string", "default": null, "volatile": true },
+
+    { "key": "profile_name", "type": "string", "legacyType": "string", "default": "Utente" },
+    { "key": "chat_provider", "type": "string", "legacyType": "string", "default": "openai" },
+    { "key": "chat_model", "type": "string", "legacyType": "string", "default": "gpt-4o-mini" },
+    { "key": "chat_endpoint", "type": "string", "legacyType": "string", "default": "https://api.openai.com/v1" },
+    { "key": "chat_api_key", "type": "string", "legacyType": "string", "default": "", "secret": true },
+    { "key": "gemini_api_key", "type": "string", "legacyType": "string", "default": "", "secret": true, "deprecated": "alias legacy di chat_api_key; migrare e rimuovere" },
+    { "key": "chat_history", "type": "json", "legacyType": "json-string", "default": [], "volatile": true, "backup": false },
+
+    { "key": "spotify_client_id", "type": "string", "legacyType": "string", "default": "", "secret": true, "note": "trattato come sensibile dal backup v1.2.2 (SENSITIVE_KEYS)" },
+    { "key": "spotify_access_token", "type": "string", "legacyType": "string", "default": "", "secret": true, "volatile": true },
+    { "key": "spotify_refresh_token", "type": "string", "legacyType": "string", "default": "", "secret": true },
+    { "key": "spotify_expires_at", "type": "number", "legacyType": "number-string", "default": 0, "secret": true, "volatile": true },
+
+    { "key": "google_client_id", "type": "string", "legacyType": "string", "default": "", "secret": true, "note": "trattato come sensibile dal backup v1.2.2 (SENSITIVE_KEYS)" },
+    { "key": "google_client_secret", "type": "string", "legacyType": "string", "default": "", "secret": true },
+    { "key": "google_calendar_access_token", "type": "string", "legacyType": "string", "default": "", "secret": true, "volatile": true },
+    { "key": "google_calendar_refresh_token", "type": "string", "legacyType": "string", "default": "", "secret": true },
+    { "key": "google_calendar_expires_at", "type": "number", "legacyType": "number-string", "default": 0, "secret": true, "volatile": true },
+    { "key": "calendar_current_view", "type": "string", "legacyType": "string", "default": "week", "enum": ["day", "week", "month"] },
+    { "key": "calendar_active_ids", "type": "json", "legacyType": "json-string", "default": null },
+    { "key": "calendar_local_events", "type": "json", "legacyType": "json-string", "default": [] },
+
+    { "key": "todos", "type": "json", "legacyType": "json-string", "default": [] },
+    { "key": "countdowns", "type": "json", "legacyType": "json-string", "default": [] },
+
+    { "key": "stocks_assets", "type": "json", "legacyType": "json-string", "default": [
+      { "symbol": "BTC", "name": "Bitcoin", "type": "crypto", "apiId": "bitcoin" },
+      { "symbol": "ETH", "name": "Ethereum", "type": "crypto", "apiId": "ethereum" },
+      { "symbol": "AAPL", "name": "Apple Inc.", "type": "stock", "yahooSymbol": "AAPL" },
+      { "symbol": "TSLA", "name": "Tesla Inc.", "type": "stock", "yahooSymbol": "TSLA" }
+    ]},
+    { "key": "stocks_cache", "type": "json", "legacyType": "json-string", "default": null, "volatile": true },
+
+    { "key": "sys_show_cpu", "type": "boolean", "legacyType": "boolean-string", "default": true },
+    { "key": "sys_show_ram", "type": "boolean", "legacyType": "boolean-string", "default": true },
+    { "key": "sys_show_battery", "type": "boolean", "legacyType": "boolean-string", "default": true },
+
+    { "key": "pomodoro_work_time", "type": "number", "legacyType": "number-string", "default": 25 },
+    { "key": "pomodoro_short_time", "type": "number", "legacyType": "number-string", "default": 5 },
+    { "key": "pomodoro_long_time", "type": "number", "legacyType": "number-string", "default": 15 },
+
+    { "key": "rss_feeds", "type": "json", "legacyType": "json-string", "default": [
+      { "name": "ANSA", "url": "https://www.ansa.it/sito/ansait_rss.xml" },
+      { "name": "Wired Italia", "url": "https://www.wired.it/feed/" },
+      { "name": "Corriere della Sera", "url": "https://xml2.corriereobjects.it/rss/homepage.xml" }
+    ]},
+    { "key": "selected_rss_feed_url", "type": "string", "legacyType": "string", "default": "" },
+    { "key": "rss_cache_<hash>", "type": "json", "legacyType": "json-string", "default": null, "volatile": true, "dynamic": "prefix" },
+
+    { "key": "custom_links", "type": "json", "legacyType": "json-string", "default": [
+      { "id": "apps", "title": "Applicazioni Generali", "links": [
+        { "name": "YouTube", "url": "https://www.youtube.com", "icon": "images/youtube.svg" },
+        { "name": "Gmail", "url": "https://mail.google.com", "icon": "images/gmail.svg" },
+        { "name": "Amazon", "url": "https://www.amazon.it/", "icon": "images/Amazon.png" }
+      ]}
+    ]},
+    { "key": "dino_high_score", "type": "number", "legacyType": "number-string", "default": 0 },
+
+    { "key": "sidebar-left-width", "type": "string", "legacyType": "css-px", "default": null },
+    { "key": "sidebar-right-width", "type": "string", "legacyType": "css-px", "default": null },
+    { "key": "todo-sidebar-width", "type": "string", "legacyType": "css-px", "default": "240px" },
+    { "key": "widget-height-<sectionId>", "type": "string", "legacyType": "css-px", "default": null, "dynamic": "map", "defaults": {
+      "widget-height-weather-section": "230px",
+      "widget-height-chat-section": "300px",
+      "widget-height-pomodoro-section": "310px",
+      "widget-height-countdown-section": "220px",
+      "widget-height-sysmonitor-section": "220px",
+      "widget-height-stocks-section": "220px",
+      "widget-height-converter-section": "180px"
+    }},
+
+    { "key": "version_check_cache", "type": "json", "legacyType": "json-string", "default": null, "volatile": true }
+  ],
+  "pendingNewKeys": [
+    "agent_mode_enabled",
+    "agent_action_log",
+    "agent_tool_permissions",
+    "agent_undo_stack",
+    "theme/tokens preferences (se approvati)"
+  ]
+}

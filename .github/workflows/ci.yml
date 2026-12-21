@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Syntax check src/
+        run: npm run check:syntax
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E completo (Fasi 1-4 e 6: ESM, store, settings, backup, SW, provider, calendario, todo, agente)
+        run: npm run test:e2e
+
+      # Headless Chromium "full" (nuova modalità headless) supporta le estensioni:
+      # non serve xvfb/display. Fallback se necessario: NEWTAB_HEADLESS=false xvfb-run -a npm run test:visual
+      - name: Visual screenshots (fasi 1-4 e 6)
+        run: VISUAL_PHASE=phase-1 npm run test:visual && VISUAL_PHASE=phase-2 npm run test:visual && VISUAL_PHASE=phase-3 npm run test:visual && VISUAL_PHASE=phase-4 npm run test:visual && VISUAL_PHASE=phase-6 npm run test:visual
+
+      - name: Upload visual screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-phase-1-6-node-${{ matrix.node-version }}
+          path: artifacts/visual/phase-*/
+          if-no-files-found: warn
+          retention-days: 14

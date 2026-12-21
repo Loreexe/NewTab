@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agente chat v2 — mockup statico (Fasi 5/6)</title>
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/components.css">
+<link rel="stylesheet" href="../../src/ui/states.css">
+<link rel="stylesheet" href="../../src/components/chat/stilechat.css">
+<link rel="stylesheet" href="../../src/ui/agent.css">
+<style>
+  /* Layout della sola pagina mockup: impila le sezioni per catture Playwright.
+     Nessuno stile applicativo vive qui (tutto sta nei cinque fogli sopra).
+     Le larghezze 320px/200px sono quelle del contenitore chat (.agent-chat),
+     cioe' della colonna reale, non della finestra. */
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+  }
+  .mock-page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+  .mock-section {
+    margin-bottom: var(--space-8);
+  }
+  .mock-title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+  }
+  .mock-desc {
+    margin: 0 0 var(--space-3);
+    max-width: 74ch;
+    color: var(--text-secondary);
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-normal);
+  }
+  .mock-stage {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--space-4);
+  }
+  .mock-frame {
+    box-sizing: border-box;
+    padding: var(--space-3);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+  }
+  .mock-w320 { width: min(320px, 100%); }
+  .mock-w200 { width: min(200px, 100%); }
+  .mock-chat-h720 { height: 720px; }
+  .mock-chat-h560 { height: 560px; }
+  .mock-chat-h680 { height: 680px; }
+  .mock-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .mock-toast-stage {
+    position: relative;
+    min-height: 76px;
+  }
+  .mock-variant-label {
+    margin: 0 0 var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-body-sm);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+  }
+</style>
+</head>
+<body>
+<main class="mock-page">
+
+  <!-- ===================================================== 1 Canonica 320px -->
+  <section class="mock-section">
+    <h2 class="mock-title">1 — Chat agente canonica (contenitore 320px, modalita' Agente)</h2>
+    <p class="mock-desc">Markup completo con gli id reali: header esistente, toggle Chat | Agente con Agente attivo (accento soft, mai verde pieno con testo bianco), tre chip scheda sopra l'input, bolle esistenti, riga tool-call in esecuzione con testo di stato, card di conferma con prima/dopo affiancati a 320px. Il titolo della card ha <code>tabindex="-1"</code>: e' il focus iniziale quando il JS la crea. Nel mockup statico la card sta nel flusso messaggi, dentro <code>#agent-confirm-host</code>.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame">
+        <div class="ai-chat-container agent-chat mock-w320 mock-chat-h720">
+          <div class="ai-chat-header">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="ai-chat-header-icon" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg>
+              <span class="ai-chat-header-title">Assistente AI</span>
+            </div>
+            <div class="ai-chat-status">
+              <span class="ai-chat-status-dot" aria-hidden="true"></span>
+              <span>Attivo</span>
+            </div>
+          </div>
+
+          <div id="ai-chat-agent-toggle" class="agent-mode-switch" role="radiogroup" aria-label="Modalita' della chat">
+            <button type="button" id="ai-chat-mode-chat" class="agent-mode-switch__option" role="radio" aria-checked="false" tabindex="-1" data-mode="chat">Chat</button>
+            <button type="button" id="ai-chat-mode-agent" class="agent-mode-switch__option is-active" role="radio" aria-checked="true" tabindex="0" data-mode="agent"><svg class="agent-mode-switch__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg>Agente</button>
+          </div>
+
+          <div id="ai-chat-messages" class="ai-chat-messages">
+            <div class="ai-chat-message-wrapper ai-chat-user-wrapper">
+              <div class="ai-chat-avatar ai-chat-user-avatar" aria-hidden="true">L</div>
+              <div class="ai-chat-message-bubble ai-chat-user-bubble">Sposta la visita dal dentista a domani mattina, per favore.</div>
+            </div>
+            <div class="ai-chat-message-wrapper ai-chat-ai-wrapper">
+              <div class="ai-chat-avatar ai-chat-ai-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg></div>
+              <div class="ai-chat-message-bubble ai-chat-ai-bubble">Certo: preparo lo spostamento e te lo faccio confermare prima di applicarlo.</div>
+            </div>
+
+            <article class="agent-tool-card is-running" data-tool="calendar.move_event">
+              <div class="agent-tool-card__header">
+                <span class="agent-tool-card__icon" aria-hidden="true"><span class="ui-spinner"></span></span>
+                <div class="agent-tool-card__text">
+                  <span class="agent-tool-card__name">calendar.move_event</span>
+                  <p class="agent-tool-card__summary">Sposta evento «Dentista» a domani 09:00</p>
+                </div>
+                <span class="agent-tool-card__status">In esecuzione…</span>
+              </div>
+              <details class="agent-tool-card__details">
+                <summary>Dettagli</summary>
+                <div class="agent-tool-card__details-body">calendar.move_event({ "event_id": "evt-42", "start": "2026-12-22T09:00", "end": "2026-12-22T10:00", "calendar": "Personale" })</div>
+              </details>
+            </article>
+
+            <div id="agent-confirm-host" class="agent-confirm-host">
+              <article class="agent-confirm-card" data-action-id="act-1001">
+                <div class="agent-confirm-card__header">
+                  <svg class="agent-confirm-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 2.6V11c0 4.6-3 7.8-7 9.4C8 18.8 5 15.6 5 11V5.6L12 3z"/><path d="m9 11.5 2 2 4-4"/></svg>
+                  <div class="agent-confirm-card__titles">
+                    <h3 class="agent-confirm-card__title" tabindex="-1">Conferma azione</h3>
+                    <p class="agent-confirm-card__action-name">Sposta evento «Dentista» a domani 09:00</p>
+                    <p class="agent-confirm-card__target">Calendario Personale · Scheda: Calendario — Dicembre 2026</p>
+                  </div>
+                </div>
+                <div class="agent-confirm-card__diff">
+                  <div class="agent-confirm-card__diff-block agent-confirm-card__diff-block--before">
+                    <span class="agent-confirm-card__diff-label">Prima</span>
+                    <dl class="agent-confirm-card__fields">
+                      <div class="agent-confirm-card__field">
+                        <dt class="agent-confirm-card__field-name">Titolo</dt>
+                        <dd class="agent-confirm-card__field-value">Dentista</dd>
+                      </div>
+                      <div class="agent-confirm-card__field">
+                        <dt class="agent-confirm-card__field-name">Data e ora</dt>
+                        <dd class="agent-confirm-card__field-value is-removed">Oggi, 15:30 – 16:30</dd>
+                      </div>
+                    </dl>
+                  </div>
+                  <div class="agent-confirm-card__diff-block agent-confirm-card__diff-block--after">
+                    <span class="agent-confirm-card__diff-label">Dopo</span>
+                    <dl class="agent-confirm-card__fields">
+                      <div class="agent-confirm-card__field is-changed">
+                        <dt class="agent-confirm-card__field-name">Data e ora</dt>
+                        <dd class="agent-confirm-card__field-value">Domani, 09:00 – 10:00</dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+                <p class="agent-confirm-card__diff-note">Mostrati solo i campi cambiati: titolo e calendario restano invariati.</p>
+                <div class="agent-confirm-card__actions">
+                  <button type="button" class="ui-btn ui-btn--ghost agent-confirm-card__cancel" data-action="cancel">Annulla</button>
+                  <button type="button" class="ui-btn ui-btn--primary ui-btn--lg agent-confirm-card__primary" data-action="confirm">Sposta evento</button>
+                </div>
+              </article>
+            </div>
+
+            <div class="agent-status" role="status">
+              <span class="ui-spinner" aria-hidden="true"></span>
+              <span class="agent-status__text">Sto agendo sul Calendario…</span>
+            </div>
+          </div>
+
+          <ul id="agent-chips" class="agent-chips" aria-label="Schede nel contesto dell'agente">
+            <li class="agent-chip" data-tab-id="tab-1">
+              <span class="agent-chip__dot" aria-hidden="true"></span>
+              <svg class="agent-chip__favicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              <span class="agent-chip__title" title="Calendario — Dicembre 2026">Calendario — Dicembre 2026</span>
+              <button type="button" class="agent-chip__remove" aria-label="Rimuovi contesto: Calendario — Dicembre 2026"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </li>
+            <li class="agent-chip" data-tab-id="tab-2">
+              <span class="agent-chip__dot" aria-hidden="true"></span>
+              <svg class="agent-chip__favicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+              <span class="agent-chip__title" title="documentazione protocollo agente — bozza condivisa.md">documentazione protocollo agente — bozza condivisa.md</span>
+              <button type="button" class="agent-chip__remove" aria-label="Rimuovi contesto: documentazione protocollo agente — bozza condivisa.md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </li>
+            <li class="agent-chip" data-tab-id="tab-3">
+              <span class="agent-chip__dot" aria-hidden="true"></span>
+              <span class="agent-chip__title" title="To-Do — lista personale">To-Do — lista personale</span>
+              <button type="button" class="agent-chip__remove" aria-label="Rimuovi contesto: To-Do — lista personale"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </li>
+          </ul>
+
+          <div class="ai-chat-input-area">
+            <input id="ai-chat-input" class="ai-chat-input" type="text" placeholder="Chiedi all'agente di agire su Calendario o To-Do…" aria-label="Messaggio per l'agente">
+            <button type="button" id="ai-chat-send-btn" class="ai-chat-button" title="Invia" aria-label="Invia">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display: block;" aria-hidden="true" focusable="false"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 2 Toggle Chat + tool -->
+  <section class="mock-section">
+    <h2 class="mock-title">2 — Toggle su Chat e stati delle righe tool-call</h2>
+    <p class="mock-desc">Secondo stato del segmented (Chat attivo: chip assenti dal flusso visivo, presenti nel markup ma <code>hidden</code> perche' la modalita' agente e' spenta). Sotto: tre righe tool-call — completata con dettagli aperti, errore con messaggio umano e azioni Riprova / Modifica richiesta, annullata in testo attenuato — piu' la riga "sto agendo" con spinner e testo. Ogni stato ha sempre la sua parola, mai il solo colore o il solo spinner.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame">
+        <div class="ai-chat-container agent-chat mock-w320 mock-chat-h560">
+          <div class="ai-chat-header">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="ai-chat-header-icon" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg>
+              <span class="ai-chat-header-title">Assistente AI</span>
+            </div>
+            <div class="ai-chat-status">
+              <span class="ai-chat-status-dot" aria-hidden="true"></span>
+              <span>Attivo</span>
+            </div>
+          </div>
+
+          <div class="agent-mode-switch" role="radiogroup" aria-label="Modalita' della chat">
+            <button type="button" class="agent-mode-switch__option is-active" role="radio" aria-checked="true" tabindex="0" data-mode="chat">Chat</button>
+            <button type="button" class="agent-mode-switch__option" role="radio" aria-checked="false" tabindex="-1" data-mode="agent"><svg class="agent-mode-switch__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg>Agente</button>
+          </div>
+
+          <div class="ai-chat-messages">
+            <article class="agent-tool-card is-done" data-tool="calendar.create_event">
+              <div class="agent-tool-card__header">
+                <span class="agent-tool-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg></span>
+                <div class="agent-tool-card__text">
+                  <span class="agent-tool-card__name">calendar.create_event</span>
+                  <p class="agent-tool-card__summary">Evento creato per domani 09:00 in Personale</p>
+                </div>
+                <span class="agent-tool-card__status">Fatto</span>
+              </div>
+              <details class="agent-tool-card__details" open>
+                <summary>Dettagli</summary>
+                <div class="agent-tool-card__details-body">calendar.create_event({ "id": "evt-43", "title": "Visita di controllo", "start": "2026-12-22T09:00", "calendar": "Personale" }) → OK, 1 evento creato</div>
+              </details>
+            </article>
+
+            <article class="agent-tool-card is-error" data-tool="todo.delete">
+              <div class="agent-tool-card__header">
+                <span class="agent-tool-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+                <div class="agent-tool-card__text">
+                  <span class="agent-tool-card__name">todo.delete</span>
+                  <p class="agent-tool-card__summary">Elimina to-do «Comprare il biglietto del treno»</p>
+                </div>
+                <span class="agent-tool-card__status">Errore</span>
+              </div>
+              <p class="agent-tool-card__error">Operazione non riuscita: elenco To-Do non disponibile in questo momento. Nessuna modifica è stata applicata.</p>
+              <details class="agent-tool-card__details">
+                <summary>Dettagli</summary>
+                <div class="agent-tool-card__details-body">todo.delete({ "id": "todo-7" }) → errore di persistenza, nessuna scrittura applicata</div>
+              </details>
+              <div class="agent-tool-card__actions">
+                <button type="button" class="ui-btn ui-btn--ghost agent-tool-card__action" data-action="edit-request">Modifica richiesta</button>
+                <button type="button" class="ui-btn ui-btn--secondary agent-tool-card__action" data-action="retry">Riprova</button>
+              </div>
+            </article>
+
+            <article class="agent-tool-card is-cancelled" data-tool="calendar.create_event">
+              <div class="agent-tool-card__header">
+                <span class="agent-tool-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <div class="agent-tool-card__text">
+                  <span class="agent-tool-card__name">calendar.create_event</span>
+                  <p class="agent-tool-card__summary">Crea evento «Chiamata con Laura» venerdi 11:00</p>
+                </div>
+                <span class="agent-tool-card__status">Annullato</span>
+              </div>
+            </article>
+
+            <div class="agent-status" role="status">
+              <span class="ui-spinner" aria-hidden="true"></span>
+              <span class="agent-status__text">Sto pensando…</span>
+            </div>
+          </div>
+
+          <ul class="agent-chips" aria-label="Schede nel contesto dell'agente" hidden>
+            <li class="agent-chip" data-tab-id="tab-1">
+              <span class="agent-chip__dot" aria-hidden="true"></span>
+              <span class="agent-chip__title" title="Calendario — Dicembre 2026">Calendario — Dicembre 2026</span>
+              <button type="button" class="agent-chip__remove" aria-label="Rimuovi contesto: Calendario — Dicembre 2026"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </li>
+          </ul>
+
+          <div class="ai-chat-input-area">
+            <input class="ai-chat-input" type="text" placeholder="Scrivi un messaggio…" aria-label="Messaggio">
+            <button type="button" class="ai-chat-button" title="Invia" aria-label="Invia">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display: block;" aria-hidden="true" focusable="false"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 3 Conferme distruttiva/risolte -->
+  <section class="mock-section">
+    <h2 class="mock-title">3 — Card conferma distruttiva, risolta e superata</h2>
+    <p class="mock-desc">Variante distruttiva: bordo warning, riga di rischio esplicita, primario danger pieno con verbo specifico («Elimina evento»), Annulla ghost a sinistra e primo nell'ordine di tab. Sotto, gli stati terminali: la card annullata resta nel flusso con bottoni disabilitati e testo attenuato; la terza mostra la forma ridotta (solo sommario, nessun diff inventato) finita in stato superato perche' e' arrivata una richiesta piu' recente; la quarta e' risolta/confermata, stessa grammatica con bottoni disabilitati e parola di stato positiva.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame">
+        <div class="agent-chat mock-w320 mock-stack">
+          <article class="agent-confirm-card agent-confirm-card--destructive" data-action-id="act-1002">
+            <div class="agent-confirm-card__header">
+              <svg class="agent-confirm-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              <div class="agent-confirm-card__titles">
+                <h3 class="agent-confirm-card__title" tabindex="-1">Conferma azione</h3>
+                <p class="agent-confirm-card__action-name">Elimina evento «Bolletta luce»</p>
+                <p class="agent-confirm-card__target">Calendario Personale · mercoledi 18:00 – 18:30</p>
+              </div>
+            </div>
+            <div class="agent-confirm-card__diff">
+              <div class="agent-confirm-card__diff-block agent-confirm-card__diff-block--before">
+                <span class="agent-confirm-card__diff-label">Prima</span>
+                <dl class="agent-confirm-card__fields">
+                  <div class="agent-confirm-card__field">
+                    <dt class="agent-confirm-card__field-name">Titolo</dt>
+                    <dd class="agent-confirm-card__field-value">Bolletta luce</dd>
+                  </div>
+                  <div class="agent-confirm-card__field">
+                    <dt class="agent-confirm-card__field-name">Data e ora</dt>
+                    <dd class="agent-confirm-card__field-value">Mercoledi, 18:00 – 18:30</dd>
+                  </div>
+                </dl>
+              </div>
+              <div class="agent-confirm-card__diff-block agent-confirm-card__diff-block--after">
+                <span class="agent-confirm-card__diff-label">Dopo</span>
+                <dl class="agent-confirm-card__fields">
+                  <div class="agent-confirm-card__field is-changed">
+                    <dt class="agent-confirm-card__field-name">Stato</dt>
+                    <dd class="agent-confirm-card__field-value">Eliminato</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+            <div class="agent-confirm-card__risk" role="note">
+              <svg class="agent-confirm-card__risk-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              <span>L'evento verrà eliminato in modo permanente. Questa conferma è l'unica barriera: nessun annullo sarà disponibile dopo.</span>
+            </div>
+            <div class="agent-confirm-card__actions">
+              <button type="button" class="ui-btn ui-btn--ghost agent-confirm-card__cancel" data-action="cancel">Annulla</button>
+              <button type="button" class="ui-btn ui-btn--danger ui-btn--lg agent-confirm-card__primary" data-action="confirm">Elimina evento</button>
+            </div>
+          </article>
+
+          <article class="agent-confirm-card is-cancelled" data-action-id="act-1003">
+            <div class="agent-confirm-card__header">
+              <svg class="agent-confirm-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 2.6V11c0 4.6-3 7.8-7 9.4C8 18.8 5 15.6 5 11V5.6L12 3z"/><path d="m9 11.5 2 2 4-4"/></svg>
+              <div class="agent-confirm-card__titles">
+                <h3 class="agent-confirm-card__title" tabindex="-1">Conferma azione</h3>
+                <p class="agent-confirm-card__action-name">Sposta 3 to-do in cima all'elenco</p>
+              </div>
+            </div>
+            <p class="agent-confirm-card__summary">«Chiamare il dentista», «Pagare la bolletta della luce» e «Prenotare il treno» salirebbero in cima alla lista To-Do, nell'ordine indicato.</p>
+            <div class="agent-confirm-card__actions">
+              <button type="button" class="ui-btn ui-btn--ghost agent-confirm-card__cancel" data-action="cancel" disabled>Annulla</button>
+              <button type="button" class="ui-btn ui-btn--primary ui-btn--lg agent-confirm-card__primary" data-action="confirm" disabled>Sposta in cima</button>
+            </div>
+            <div class="agent-confirm-card__status">
+              <svg class="agent-confirm-card__status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              <span>Annullato — nessuna modifica applicata</span>
+            </div>
+          </article>
+
+          <article class="agent-confirm-card is-superseded" data-action-id="act-1004">
+            <div class="agent-confirm-card__header">
+              <svg class="agent-confirm-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 2.6V11c0 4.6-3 7.8-7 9.4C8 18.8 5 15.6 5 11V5.6L12 3z"/><path d="m9 11.5 2 2 4-4"/></svg>
+              <div class="agent-confirm-card__titles">
+                <h3 class="agent-confirm-card__title" tabindex="-1">Conferma azione</h3>
+                <p class="agent-confirm-card__action-name">Crea evento «Revisione» giovedi 10:00</p>
+              </div>
+            </div>
+            <p class="agent-confirm-card__summary">Nuovo evento nel Calendario Personale, giovedi 10:00 – 10:30, senza modifiche ad altri eventi.</p>
+            <div class="agent-confirm-card__actions">
+              <button type="button" class="ui-btn ui-btn--ghost agent-confirm-card__cancel" data-action="cancel" disabled>Annulla</button>
+              <button type="button" class="ui-btn ui-btn--primary ui-btn--lg agent-confirm-card__primary" data-action="confirm" disabled>Crea evento</button>
+            </div>
+            <div class="agent-confirm-card__status">
+              <svg class="agent-confirm-card__status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <span>Superato — sostituito da una richiesta piu' recente</span>
+            </div>
+          </article>
+
+          <article class="agent-confirm-card is-resolved" data-action-id="act-1005">
+            <div class="agent-confirm-card__header">
+              <svg class="agent-confirm-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 2.6V11c0 4.6-3 7.8-7 9.4C8 18.8 5 15.6 5 11V5.6L12 3z"/><path d="m9 11.5 2 2 4-4"/></svg>
+              <div class="agent-confirm-card__titles">
+                <h3 class="agent-confirm-card__title" tabindex="-1">Conferma azione</h3>
+                <p class="agent-confirm-card__action-name">Crea evento «Visita di controllo» domani 09:00</p>
+              </div>
+            </div>
+            <p class="agent-confirm-card__summary">Nuovo evento nel Calendario Personale, domani 09:00 – 09:30.</p>
+            <div class="agent-confirm-card__actions">
+              <button type="button" class="ui-btn ui-btn--ghost agent-confirm-card__cancel" data-action="cancel" disabled>Annulla</button>
+              <button type="button" class="ui-btn ui-btn--primary ui-btn--lg agent-confirm-card__primary" data-action="confirm" disabled>Crea evento</button>
+            </div>
+            <div class="agent-confirm-card__status">
+              <svg class="agent-confirm-card__status-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg>
+              <span>Confermata — azione applicata</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 4 Permessi, log, toast -->
+  <section class="mock-section">
+    <h2 class="mock-title">4 — Notice permessi mancanti, action log e toast undo</h2>
+    <p class="mock-desc">Notice warning (primitivo <code>.ui-notice</code>) con azione «Abilita accesso schede» per quando mancano i permessi tabs/scripting/host: l'agente resta utilizzabile per rispondere, ma non dichiara contesto che non puo' leggere. Action log compatto con ora, pallino di esito e parola di stato su ogni riga. Toast undo ancorato in fondo alla sezione chat (non al viewport): una sola istanza, durata 6s gestita dal JS con pausa su hover/focus; esiste solo per azioni reversibili.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame">
+        <div class="agent-chat mock-w320 mock-stack">
+          <div id="agent-permission-notice" class="ui-notice ui-notice-warning agent-permission-notice" role="status">
+            <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <span class="agent-permission-notice__body">
+              <span class="agent-permission-notice__title">Accesso alle schede non disponibile</span>
+              <span class="agent-permission-notice__text">L'agente puo' rispondere, ma non puo' leggere le schede nel contesto finche' non abiliti l'accesso.</span>
+            </span>
+            <button type="button" class="ui-notice-action agent-permission-notice__action">Abilita accesso schede</button>
+          </div>
+
+          <div id="agent-log" class="agent-log" aria-label="Cronologia azioni dell'agente">
+            <div class="agent-log__header">
+              <span class="agent-log__title">Azioni dell'agente</span>
+              <span class="agent-log__count">4 oggi</span>
+            </div>
+            <ul class="agent-log__list">
+              <li class="agent-log__row">
+                <span class="agent-log__time">09:41</span>
+                <span class="agent-log__dot agent-log__dot--info" aria-hidden="true"></span>
+                <span class="agent-log__text">calendar.move_event — sposta «Dentista»</span>
+                <span class="agent-log__status agent-log__status--info">In esecuzione</span>
+              </li>
+              <li class="agent-log__row">
+                <span class="agent-log__time">09:38</span>
+                <span class="agent-log__dot agent-log__dot--success" aria-hidden="true"></span>
+                <span class="agent-log__text">calendar.create_event — crea «Visita di controllo»</span>
+                <span class="agent-log__status agent-log__status--success">Fatto</span>
+              </li>
+              <li class="agent-log__row">
+                <span class="agent-log__time">09:35</span>
+                <span class="agent-log__dot agent-log__dot--danger" aria-hidden="true"></span>
+                <span class="agent-log__text">todo.delete — elimina «Comprare il biglietto»</span>
+                <span class="agent-log__status agent-log__status--danger">Errore</span>
+              </li>
+              <li class="agent-log__row">
+                <span class="agent-log__time">09:31</span>
+                <span class="agent-log__dot" aria-hidden="true"></span>
+                <span class="agent-log__text">todo.create — aggiunge «Chiamare Laura»</span>
+                <span class="agent-log__status">Annullato</span>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="mock-variant-label">Toast undo (ancorato alla chat)</p>
+            <div class="mock-toast-stage">
+              <div class="agent-toast" role="status" aria-live="polite">
+                <svg class="agent-toast__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 12.5 5 5L20 6.5"/></svg>
+                <span class="agent-toast__message">Evento creato — domani 09:00</span>
+                <button type="button" class="agent-toast__action">Annulla</button>
+                <button type="button" class="agent-toast__close" aria-label="Chiudi notifica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 5 Stretta 200px -->
+  <section class="mock-section">
+    <h2 class="mock-title">5 — Chat stretta (contenitore 200px)</h2>
+    <p class="mock-desc">Sotto i 320px il prima/dopo va in colonna singola (Prima sopra, Dopo sotto, separati da bordo divisivo); sotto i 240px le chip si riducono a pallino + prime lettere del titolo (niente favicon), il toggle occupa tutta la larghezza, le azioni della card conferma si impilano con Annulla sotto il primario (l'ordine di tab resta Annulla prima), e l'header della riga tool-call va a capo. Nessun overflow orizzontale fuori dalla riga chip scrollabile.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame">
+        <div class="ai-chat-container agent-chat mock-w200 mock-chat-h680">
+          <div class="ai-chat-header">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="ai-chat-header-icon" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg>
+              <span class="ai-chat-header-title">Assistente AI</span>
+            </div>
+            <div class="ai-chat-status">
+              <span class="ai-chat-status-dot" aria-hidden="true"></span>
+              <span>Attivo</span>
+            </div>
+          </div>
+
+          <div class="agent-mode-switch" role="radiogroup" aria-label="Modalita' della chat">
+            <button type="button" class="agent-mode-switch__option" role="radio" aria-checked="false" tabindex="-1" data-mode="chat">Chat</button>
+            <button type="button" class="agent-mode-switch__option is-active" role="radio" aria-checked="true" tabindex="0" data-mode="agent"><svg class="agent-mode-switch__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg>Agente</button>
+          </div>
+
+          <div class="ai-chat-messages">
+            <div class="ai-chat-message-wrapper ai-chat-user-wrapper">
+              <div class="ai-chat-avatar ai-chat-user-avatar" aria-hidden="true">L</div>
+              <div class="ai-chat-message-bubble ai-chat-user-bubble">Sposta la visita a domani mattina.</div>
+            </div>
+
+            <article class="agent-tool-card is-running" data-tool="calendar.move_event">
+              <div class="agent-tool-card__header">
+                <span class="agent-tool-card__icon" aria-hidden="true"><span class="ui-spinner"></span></span>
+                <div class="agent-tool-card__text">
+                  <span class="agent-tool-card__name">calendar.move_event</span>
+                  <p class="agent-tool-card__summary">Sposta evento «Dentista» a domani 09:00</p>
+                </div>
+                <span class="agent-tool-card__status">In esecuzione…</span>
+              </div>
+            </article>
+
+            <article class="agent-confirm-card" data-action-id="act-2001">
+              <div class="agent-confirm-card__header">
+                <svg class="agent-confirm-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 2.6V11c0 4.6-3 7.8-7 9.4C8 18.8 5 15.6 5 11V5.6L12 3z"/><path d="m9 11.5 2 2 4-4"/></svg>
+                <div class="agent-confirm-card__titles">
+                  <h3 class="agent-confirm-card__title" tabindex="-1">Conferma azione</h3>
+                  <p class="agent-confirm-card__action-name">Sposta evento «Dentista» a domani 09:00</p>
+                  <p class="agent-confirm-card__target">Calendario Personale</p>
+                </div>
+              </div>
+              <div class="agent-confirm-card__diff">
+                <div class="agent-confirm-card__diff-block agent-confirm-card__diff-block--before">
+                  <span class="agent-confirm-card__diff-label">Prima</span>
+                  <dl class="agent-confirm-card__fields">
+                    <div class="agent-confirm-card__field">
+                      <dt class="agent-confirm-card__field-name">Data e ora</dt>
+                      <dd class="agent-confirm-card__field-value is-removed">Oggi, 15:30 – 16:30</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div class="agent-confirm-card__diff-block agent-confirm-card__diff-block--after">
+                  <span class="agent-confirm-card__diff-label">Dopo</span>
+                  <dl class="agent-confirm-card__fields">
+                    <div class="agent-confirm-card__field is-changed">
+                      <dt class="agent-confirm-card__field-name">Data e ora</dt>
+                      <dd class="agent-confirm-card__field-value">Domani, 09:00 – 10:00</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+              <div class="agent-confirm-card__actions">
+                <button type="button" class="ui-btn ui-btn--ghost agent-confirm-card__cancel" data-action="cancel">Annulla</button>
+                <button type="button" class="ui-btn ui-btn--primary ui-btn--lg agent-confirm-card__primary" data-action="confirm">Sposta evento</button>
+              </div>
+            </article>
+          </div>
+
+          <ul class="agent-chips" aria-label="Schede nel contesto dell'agente">
+            <li class="agent-chip" data-tab-id="tab-1">
+              <span class="agent-chip__dot" aria-hidden="true"></span>
+              <svg class="agent-chip__favicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              <span class="agent-chip__title" title="Calendario — Dicembre 2026">Calendario — Dicembre 2026</span>
+              <button type="button" class="agent-chip__remove" aria-label="Rimuovi contesto: Calendario — Dicembre 2026"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </li>
+            <li class="agent-chip" data-tab-id="tab-2">
+              <span class="agent-chip__dot" aria-hidden="true"></span>
+              <span class="agent-chip__title" title="documentazione protocollo agente — bozza condivisa.md">documentazione protocollo agente — bozza condivisa.md</span>
+              <button type="button" class="agent-chip__remove" aria-label="Rimuovi contesto: documentazione protocollo agente — bozza condivisa.md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </li>
+          </ul>
+
+          <div class="ai-chat-input-area">
+            <input class="ai-chat-input" type="text" placeholder="Chiedi all'agente…" aria-label="Messaggio per l'agente">
+            <button type="button" class="ai-chat-button" title="Invia" aria-label="Invia">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="display: block;" aria-hidden="true" focusable="false"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== 6 Focus simulato -->
+  <section class="mock-section">
+    <h2 class="mock-title">6 — Anello di focus su ogni controllo agente</h2>
+    <p class="mock-desc">Stessa pagina, controlli con classe <code>is-focus-visible</code> (simula <code>:focus-visible</code> solo per gli screenshot, come in components.css e states.css): opzione del toggle, rimozione chip, summary dei dettagli tool-call, Annulla e primario della card conferma. In produzione l'anello unico <code>--focus-ring</code> appare solo con navigazione da tastiera. La card conferma qui e' in forma ridotta (solo sommario), come quando il motore non fornisce un diff per campo.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame">
+        <div class="agent-chat mock-w320 mock-stack">
+          <div class="agent-mode-switch" role="radiogroup" aria-label="Modalita' della chat">
+            <button type="button" class="agent-mode-switch__option" role="radio" aria-checked="false" tabindex="-1" data-mode="chat">Chat</button>
+            <button type="button" class="agent-mode-switch__option is-active is-focus-visible" role="radio" aria-checked="true" tabindex="0" data-mode="agent"><svg class="agent-mode-switch__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"/></svg>Agente</button>
+          </div>
+
+          <ul class="agent-chips" aria-label="Schede nel contesto dell'agente">
+            <li class="agent-chip" data-tab-id="tab-9">
+              <span class="agent-chip__dot" aria-hidden="true"></span>
+              <span class="agent-chip__title" title="Calendario — Dicembre 2026">Calendario — Dicembre 2026</span>
+              <button type="button" class="agent-chip__remove is-focus-visible" aria-label="Rimuovi contesto: Calendario — Dicembre 2026"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </li>
+          </ul>
+
+          <article class="agent-tool-card is-running" data-tool="todo.create">
+            <div class="agent-tool-card__header">
+              <span class="agent-tool-card__icon" aria-hidden="true"><span class="ui-spinner"></span></span>
+              <div class="agent-tool-card__text">
+                <span class="agent-tool-card__name">todo.create</span>
+                <p class="agent-tool-card__summary">Aggiunge to-do «Chiamare Laura» in cima</p>
+              </div>
+              <span class="agent-tool-card__status">In esecuzione…</span>
+            </div>
+            <details class="agent-tool-card__details">
+              <summary class="is-focus-visible">Dettagli</summary>
+              <div class="agent-tool-card__details-body">todo.create({ "text": "Chiamare Laura", "position": "top" })</div>
+            </details>
+          </article>
+
+          <article class="agent-confirm-card" data-action-id="act-3001">
+            <div class="agent-confirm-card__header">
+              <svg class="agent-confirm-card__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 2.6V11c0 4.6-3 7.8-7 9.4C8 18.8 5 15.6 5 11V5.6L12 3z"/><path d="m9 11.5 2 2 4-4"/></svg>
+              <div class="agent-confirm-card__titles">
+                <h3 class="agent-confirm-card__title" tabindex="-1">Conferma azione</h3>
+                <p class="agent-confirm-card__action-name">Aggiungi to-do «Chiamare Laura»</p>
+              </div>
+            </div>
+            <p class="agent-confirm-card__summary">Nuovo to-do in cima alla lista personale, subito dopo l'ultimo aggiornamento.</p>
+            <div class="agent-confirm-card__actions">
+              <button type="button" class="ui-btn ui-btn--ghost agent-confirm-card__cancel is-focus-visible" data-action="cancel">Annulla</button>
+              <button type="button" class="ui-btn ui-btn--primary ui-btn--lg agent-confirm-card__primary is-focus-visible" data-action="confirm">Aggiungi to-do</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

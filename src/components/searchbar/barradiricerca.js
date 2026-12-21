@@ -1,4 +1,9 @@
+import { AppStorage } from '../../shared/storage.js';
+import { getAppStore } from '../../core/store.js';
+import { showToast } from '../../ui/toast.js';
+
 AppStorage.ready(() => {
+    const store = getAppStore();
     // Configurazione motori di ricerca standard e URLs
     const SEARCH_ENGINES = {
         google: {
@@ -94,14 +99,14 @@ AppStorage.ready(() => {
 
     // Inizializza lo stato all'avvio: unica lettura delle preferenze salvate.
     function initSearchEngine() {
-        defaultEngineKey = AppStorage.getItem('defaultSearchEngine') || 'google';
+        defaultEngineKey = store.get('defaultSearchEngine') || 'google';
         if (!SEARCH_ENGINES[defaultEngineKey]) defaultEngineKey = 'google';
 
-        aiSearchEnabled = AppStorage.getItem('aiSearchEnabled') !== 'false';
+        aiSearchEnabled = Boolean(store.get('aiSearchEnabled'));
 
         // Ripristina Perplexity solo se la ricerca AI è abilitata.
         activeEngine = aiSearchEnabled
-            ? (AppStorage.getItem('activeEngine') === 'perplexity' ? 'perplexity' : defaultEngineKey)
+            ? (store.get('activeEngine') === 'perplexity' ? 'perplexity' : defaultEngineKey)
             : defaultEngineKey;
 
         updateAiButtonVisibility();
@@ -118,7 +123,7 @@ AppStorage.ready(() => {
         const inputElem = document.getElementById('search-input');
         const query = inputElem ? inputElem.value.trim() : '';
         if (!query) {
-            alert('Inserisci un termine di ricerca!');
+            showToast({ message: 'Inserisci un termine di ricerca!' });
             return;
         }
 
@@ -133,7 +138,7 @@ AppStorage.ready(() => {
         engineToggle.addEventListener('change', (event) => {
             if (!aiSearchEnabled) return;
             activeEngine = event.target.checked ? 'perplexity' : defaultEngineKey;
-            AppStorage.setItem('activeEngine', activeEngine);
+            store.set('activeEngine', activeEngine);
             updateSearchLogo();
         });
     }

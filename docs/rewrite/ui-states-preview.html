@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom New Tab — Anteprima stati di sistema (Fase 2)</title>
+  <link rel="stylesheet" href="../../src/ui/tokens.css">
+  <link rel="stylesheet" href="../../src/ui/components.css">
+  <link rel="stylesheet" href="../../src/ui/states.css">
+  <style>
+    body {
+      margin: 0;
+      padding: var(--space-6);
+      background: var(--color-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: var(--leading-normal);
+    }
+
+    .preview-shell {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    .preview-header h1 {
+      margin: 0 0 var(--space-2);
+      font-size: var(--text-title);
+      font-weight: 600;
+      line-height: var(--leading-tight);
+    }
+
+    .preview-header p {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--text-secondary);
+      font-size: var(--text-body-sm);
+    }
+
+    .preview-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .preview-section > h2 {
+      margin: 0;
+      font-size: var(--text-body);
+      font-weight: 600;
+      line-height: var(--leading-tight);
+      color: var(--text-primary);
+    }
+
+    .preview-section > .preview-note {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--text-small);
+    }
+
+    .preview-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .preview-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .preview-stage {
+      padding: var(--space-4);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      background: var(--surface-card);
+    }
+
+    .preview-stage--banner {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-4);
+    }
+
+    .dot-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      color: var(--text-secondary);
+      font-size: var(--text-body-sm);
+    }
+
+    .skeleton-stack {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .spinner-label {
+      color: var(--text-secondary);
+      font-size: var(--text-body-sm);
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: var(--space-4);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="preview-shell">
+    <header class="preview-header">
+      <h1>Stati di sistema — galleria (Fase 2)</h1>
+      <p>
+        Pagina statica di anteprima: carica solo
+        <code>src/ui/tokens.css</code>, <code>src/ui/components.css</code> e
+        <code>src/ui/states.css</code> su fondo <code>--color-bg</code>.
+        Nessuno script: fotografabile via file:// o Playwright. Lo stato di
+        focus e' simulato con la classe <code>is-focus-visible</code>.
+        Ogni stato combina icona + testo (+ azione): mai il solo colore.
+      </p>
+    </header>
+
+    <section class="preview-section" aria-labelledby="pv-notice">
+      <h2 id="pv-notice">Notice</h2>
+      <p class="preview-note">
+        Mapping varianti: info = sincronizzazione, success = aggiornato,
+        warning = dati in cache non aggiornati, danger = errore.
+        La sincronizzazione usa lo spinner come icona.
+      </p>
+      <div class="preview-stack">
+        <div class="ui-notice ui-notice-info" role="status">
+          <span class="ui-spinner" aria-hidden="true"></span>
+          <span class="ui-notice__text">Sincronizzazione in corso…</span>
+        </div>
+
+        <div class="ui-notice ui-notice-info" role="status">
+          <svg class="ui-notice__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"></circle><path d="M8 7.2v3.6"></path><path d="M8 4.9h.01"></path></svg>
+          <span class="ui-notice__text">Sincronizzazione in pausa: la connessione e' instabile.</span>
+          <button type="button" class="ui-notice-action">Riprova</button>
+        </div>
+
+        <div class="ui-notice ui-notice-success" role="status">
+          <svg class="ui-notice__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-6.5"></path></svg>
+          <span class="ui-notice__text">Aggiornato alle 09:15.</span>
+        </div>
+
+        <div class="ui-notice ui-notice-success" role="status">
+          <svg class="ui-notice__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-6.5"></path></svg>
+          <span class="ui-notice__text">Evento creato.</span>
+          <button type="button" class="ui-notice-action">Annulla</button>
+        </div>
+
+        <div class="ui-notice ui-notice-warning" role="status">
+          <svg class="ui-notice__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2.3L14.6 13.7H1.4Z"></path><path d="M8 6.6v3.4"></path><path d="M8 11.9h.01"></path></svg>
+          <span class="ui-notice__text">Dati non aggiornati. Ultimo aggiornamento: ieri 18:40.</span>
+        </div>
+
+        <div class="ui-notice ui-notice-warning" role="status">
+          <svg class="ui-notice__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2.3L14.6 13.7H1.4Z"></path><path d="M8 6.6v3.4"></path><path d="M8 11.9h.01"></path></svg>
+          <span class="ui-notice__text">Dati in cache: l'ultimo aggiornamento risale a ieri 18:40.</span>
+          <button type="button" class="ui-notice-action is-focus-visible">Riprova (focus simulato)</button>
+        </div>
+
+        <div class="ui-notice ui-notice-danger" role="alert">
+          <svg class="ui-notice__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"></circle><path d="M5.7 5.7l4.6 4.6"></path><path d="M10.3 5.7l-4.6 4.6"></path></svg>
+          <span class="ui-notice__text">Impossibile sincronizzare il calendario.</span>
+        </div>
+
+        <div class="ui-notice ui-notice-danger" role="alert">
+          <svg class="ui-notice__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"></circle><path d="M5.7 5.7l4.6 4.6"></path><path d="M10.3 5.7l-4.6 4.6"></path></svg>
+          <span class="ui-notice__text">Sincronizzazione non riuscita. I dati in cache restano visibili.</span>
+          <button type="button" class="ui-notice-action">Riprova</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-badge-dot">
+      <h2 id="pv-badge-dot">Badge cache e pallino di stato</h2>
+      <p class="preview-note">
+        Il pallino e' sempre affiancato alla sua etichetta testuale:
+        il colore da solo non comunica lo stato.
+      </p>
+      <div class="preview-row">
+        <span class="ui-badge-cache">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.5"></circle><path d="M8 5v3.2l2.2 1.5"></path></svg>
+          Dati in cache
+        </span>
+        <span class="ui-badge-cache">Dati in cache · agg. 09:12</span>
+      </div>
+      <div class="preview-row">
+        <span class="dot-item"><span class="ui-status-dot ui-status-dot--success" aria-hidden="true"></span>Sincronizzato</span>
+        <span class="dot-item"><span class="ui-status-dot ui-status-dot--warning" aria-hidden="true"></span>Dati in cache</span>
+        <span class="dot-item"><span class="ui-status-dot ui-status-dot--danger" aria-hidden="true"></span>Errore</span>
+        <span class="dot-item"><span class="ui-status-dot ui-status-dot--info" aria-hidden="true"></span>Sincronizzazione</span>
+        <span class="dot-item"><span class="ui-status-dot ui-status-dot--accent" aria-hidden="true"></span>Agente attivo</span>
+        <span class="dot-item"><span class="ui-status-dot" aria-hidden="true"></span>Non disponibile</span>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-loading">
+      <h2 id="pv-loading">Spinner e skeleton</h2>
+      <p class="preview-note">
+        Con <code>prefers-reduced-motion</code> spinner e skeleton restano
+        fermi: lo stato resta comunicato dal testo accanto.
+      </p>
+      <div class="preview-row">
+        <span class="ui-spinner" aria-hidden="true"></span>
+        <span class="spinner-label">Sincronizzazione in corso…</span>
+        <span class="ui-spinner" aria-hidden="true"></span>
+        <span class="spinner-label">Caricamento eventi…</span>
+      </div>
+      <div class="preview-grid">
+        <div class="preview-stage">
+          <p class="preview-note" style="margin: 0 0 var(--space-3)">Card</p>
+          <div class="skeleton-stack" aria-hidden="true">
+            <div class="ui-skeleton ui-skeleton-block"></div>
+            <div class="ui-skeleton ui-skeleton-line"></div>
+            <div class="ui-skeleton ui-skeleton-line" style="width: 55%"></div>
+          </div>
+        </div>
+        <div class="preview-stage">
+          <p class="preview-note" style="margin: 0 0 var(--space-3)">Lista</p>
+          <div class="skeleton-stack" aria-hidden="true">
+            <div class="ui-skeleton ui-skeleton-line" style="width: 85%"></div>
+            <div class="ui-skeleton ui-skeleton-line" style="width: 65%"></div>
+            <div class="ui-skeleton ui-skeleton-line" style="width: 75%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-offline">
+      <h2 id="pv-offline">Offline banner</h2>
+      <div class="preview-stage preview-stage--banner">
+        <div class="ui-offline-banner" role="status">
+          <svg class="ui-offline-banner__icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.6 12.6a2.9 2.9 0 0 1 .2-5.8 4.3 4.3 0 0 1 8.2 1.4 2.7 2.7 0 0 1-.6 4.4"></path><path d="M2.8 13.2L13.2 2.8"></path></svg>
+          <span class="ui-offline-banner__text">Sei offline: le modifiche verranno sincronizzate al ritorno della connessione.</span>
+          <button type="button" class="ui-notice-action">Riprova</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-empty">
+      <h2 id="pv-empty">Empty state</h2>
+      <div class="preview-grid">
+        <div class="preview-stage">
+          <div class="ui-empty-state">
+            <svg class="ui-empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M8.2 12.6l2.6 2.6 5-5.4"></path></svg>
+            <h3 class="ui-empty-state__title">Nessun to-do</h3>
+            <p class="ui-empty-state__text">Aggiungi il primo to-do: comparira' qui in elenco.</p>
+            <button type="button" class="ui-btn ui-btn--secondary ui-empty-state__action">Aggiungi il primo to-do</button>
+          </div>
+        </div>
+        <div class="preview-stage">
+          <div class="ui-empty-state ui-empty-state--error">
+            <svg class="ui-empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6"></path><path d="M15 9l-6 6"></path></svg>
+            <h3 class="ui-empty-state__title">Impossibile caricare gli eventi</h3>
+            <p class="ui-empty-state__text">Si e' verificato un errore di rete. I dati in cache, se presenti, restano visibili.</p>
+            <button type="button" class="ui-btn ui-btn--secondary ui-empty-state__action">Riprova</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

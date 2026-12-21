@@ -1,0 +1,311 @@
+{
+  "cod": "200",
+  "message": 0,
+  "cnt": 8,
+  "list": [
+    {
+      "dt": 1773568800,
+      "main": {
+        "temp": 18,
+        "feels_like": 17.5,
+        "temp_min": 17.6,
+        "temp_max": 18.4,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 62,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 800,
+          "main": "Clear",
+          "description": "cielo sereno",
+          "icon": "01d"
+        }
+      ],
+      "clouds": {
+        "all": 0
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0,
+      "sys": {
+        "pod": "d"
+      },
+      "dt_txt": "2026-03-15 10:00:00"
+    },
+    {
+      "dt": 1773572400,
+      "main": {
+        "temp": 18.5,
+        "feels_like": 18,
+        "temp_min": 18.1,
+        "temp_max": 18.9,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 63,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 800,
+          "main": "Clear",
+          "description": "cielo sereno",
+          "icon": "01d"
+        }
+      ],
+      "clouds": {
+        "all": 0
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0,
+      "sys": {
+        "pod": "d"
+      },
+      "dt_txt": "2026-03-15 11:00:00"
+    },
+    {
+      "dt": 1773576000,
+      "main": {
+        "temp": 19,
+        "feels_like": 18.5,
+        "temp_min": 18.6,
+        "temp_max": 19.4,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 64,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 802,
+          "main": "Clouds",
+          "description": "nubi sparse",
+          "icon": "03d"
+        }
+      ],
+      "clouds": {
+        "all": 40
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0.1,
+      "sys": {
+        "pod": "d"
+      },
+      "dt_txt": "2026-03-15 12:00:00"
+    },
+    {
+      "dt": 1773579600,
+      "main": {
+        "temp": 19.5,
+        "feels_like": 19,
+        "temp_min": 19.1,
+        "temp_max": 19.9,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 65,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 802,
+          "main": "Clouds",
+          "description": "nubi sparse",
+          "icon": "03d"
+        }
+      ],
+      "clouds": {
+        "all": 40
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0.1,
+      "sys": {
+        "pod": "d"
+      },
+      "dt_txt": "2026-03-15 13:00:00"
+    },
+    {
+      "dt": 1773583200,
+      "main": {
+        "temp": 20,
+        "feels_like": 19.5,
+        "temp_min": 19.6,
+        "temp_max": 20.4,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 66,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 800,
+          "main": "Clear",
+          "description": "cielo sereno",
+          "icon": "01d"
+        }
+      ],
+      "clouds": {
+        "all": 0
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0.05,
+      "sys": {
+        "pod": "d"
+      },
+      "dt_txt": "2026-03-15 14:00:00"
+    },
+    {
+      "dt": 1773586800,
+      "main": {
+        "temp": 20.5,
+        "feels_like": 20,
+        "temp_min": 20.1,
+        "temp_max": 20.9,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 67,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 800,
+          "main": "Clear",
+          "description": "cielo sereno",
+          "icon": "01d"
+        }
+      ],
+      "clouds": {
+        "all": 0
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0.05,
+      "sys": {
+        "pod": "d"
+      },
+      "dt_txt": "2026-03-15 15:00:00"
+    },
+    {
+      "dt": 1773590400,
+      "main": {
+        "temp": 21,
+        "feels_like": 20.5,
+        "temp_min": 20.6,
+        "temp_max": 21.4,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 68,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 802,
+          "main": "Clouds",
+          "description": "nubi sparse",
+          "icon": "03d"
+        }
+      ],
+      "clouds": {
+        "all": 40
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0.2,
+      "sys": {
+        "pod": "d"
+      },
+      "dt_txt": "2026-03-15 16:00:00"
+    },
+    {
+      "dt": 1773594000,
+      "main": {
+        "temp": 21.5,
+        "feels_like": 21,
+        "temp_min": 21.1,
+        "temp_max": 21.9,
+        "pressure": 1016,
+        "sea_level": 1016,
+        "grnd_level": 1009,
+        "humidity": 69,
+        "temp_kf": 0
+      },
+      "weather": [
+        {
+          "id": 500,
+          "main": "Rain",
+          "description": "pioggia leggera",
+          "icon": "10n"
+        }
+      ],
+      "clouds": {
+        "all": 90
+      },
+      "wind": {
+        "speed": 3.6,
+        "deg": 230,
+        "gust": 5.4
+      },
+      "visibility": 10000,
+      "pop": 0.55,
+      "rain": {
+        "3h": 0.4
+      },
+      "sys": {
+        "pod": "n"
+      },
+      "dt_txt": "2026-03-15 17:00:00"
+    }
+  ],
+  "city": {
+    "id": 2523920,
+    "name": "Palermo",
+    "coord": {
+      "lat": 38.1157,
+      "lon": 13.3615
+    },
+    "country": "IT",
+    "population": 648260,
+    "timezone": 3600,
+    "sunrise": 1773551700,
+    "sunset": 1773594720
+  }
+}

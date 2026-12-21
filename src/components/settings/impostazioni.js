@@ -1,4 +1,23 @@
+import { AppStorage } from '../../shared/storage.js';
+import { AppSanitize } from '../../shared/sanitize.js';
+import { AppIcons } from '../../shared/icons.js';
+import { AppOAuth } from '../../shared/oauth.js';
+import { AI_PROVIDERS, DEFAULT_RSS_FEEDS, anyLeftWidgetEnabled } from '../../shared/defaults.js';
+import { DEFAULT_CATEGORIES } from './link_defaults.js';
+import { CentralTabs } from '../central-tabs/central-tabs.js';
+import { GoogleCalendarActions } from '../calendar/calendario.js';
+import { SpotifyActions } from '../spotify/spotify.js';
+import { getAppStore } from '../../core/store.js';
+import { exportBackup, importBackup } from '../../core/backup.js';
+import { requestRssPermissions } from '../../core/permissions.js';
+import { renderSettingsModal } from './settings-schema.js';
+import { showToast } from '../../ui/toast.js';
+
+renderSettingsModal(document.getElementById('settings-modal-content'));
+
 AppStorage.ready(() => {
+    const store = getAppStore();
+
     // UI elements
     const settingsBtn = document.getElementById('settings-btn');
     const settingsModal = document.getElementById('settings-modal');
@@ -18,7 +37,7 @@ AppStorage.ready(() => {
     const latInput = document.getElementById('settings-weather-lat');
     const lonInput = document.getElementById('settings-weather-lon');
 
-    const PROVIDER_DEFAULTS = window.AI_PROVIDERS || {};
+    const PROVIDER_DEFAULTS = AI_PROVIDERS || {};
 
     if (chatProviderSelect) {
         chatProviderSelect.addEventListener('change', () => {
@@ -60,12 +79,8 @@ AppStorage.ready(() => {
         { el: converterEnabledToggle, key: 'converter_enabled', defaultOn: false }
     ];
 
-    function readToggleState(key, defaultOn) {
-        const raw = AppStorage.getItem(key);
-        if (raw === null) return defaultOn;
-        // Mantiene la semantica storica: Spotify è attivo salvo "false", gli altri
-        // sono attivi solo con "true".
-        return defaultOn ? raw !== 'false' : raw === 'true';
+    function readToggleState(key) {
+        return Boolean(store.get(key));
     }
 
     function showSaveButton() {
@@ -81,7 +96,7 @@ AppStorage.ready(() => {
     }
 
     function getExtensionRedirectUri() {
-        return (window.AppOAuth && window.AppOAuth.getRedirectUri()) || 'chrome.identity non disponibile';
+        return (AppOAuth && AppOAuth.getRedirectUri()) || 'chrome.identity non disponibile';
     }
 
     function setupRedirectCopy(inputId) {
@@ -142,7 +157,7 @@ AppStorage.ready(() => {
     let draggedCatIndex = null;
 
     // Helper condiviso: evita una seconda implementazione dell'escaping HTML.
-    const escapeHtml = window.AppSanitize.escapeHtml;
+    const escapeHtml = AppSanitize.escapeHtml;
     // Helper: dopo la rimozione di <all_urls> dal manifest, gli endpoint chat personalizzati
     // (non presenti in host_permissions) richiedono un permesso opzionale concesso dall'utente.
     function requestChatEndpointPermission(endpoint) {
@@ -167,8 +182,8 @@ AppStorage.ready(() => {
     // 1. Data Loading & Migration (supports old key-value object to categories array migration)
     function loadCategoriesData() {
         if (!AppStorage.getItem('custom_links')) {
-            AppStorage.setItem('custom_links', JSON.stringify(window.DEFAULT_CATEGORIES));
-            return window.DEFAULT_CATEGORIES;
+            AppStorage.setItem('custom_links', JSON.stringify(DEFAULT_CATEGORIES));
+            return DEFAULT_CATEGORIES;
         }
 
         let loaded = null;
@@ -176,14 +191,14 @@ AppStorage.ready(() => {
             loaded = JSON.parse(AppStorage.getItem('custom_links'));
         } catch (e) {
             console.error("Errore nel parsing dei link salvati, ripristino di default", e);
-            loaded = window.DEFAULT_CATEGORIES;
+            loaded = DEFAULT_CATEGORIES;
             AppStorage.setItem('custom_links', JSON.stringify(loaded));
             return loaded;
         }
 
         // Migration from old flat object format {apps: [], ai: [], others: []} to array of categories [{id, title, links}]
         if (!loaded) {
-            loaded = window.DEFAULT_CATEGORIES;
+            loaded = DEFAULT_CATEGORIES;
             AppStorage.setItem('custom_links', JSON.stringify(loaded));
             return loaded;
         }
@@ -229,7 +244,7 @@ AppStorage.ready(() => {
     function optimizeImage(file, callback) {
         // Limite 5MB input per evitare OOM; output max ~100KB per non saturare lo storage
         if (file && file.size > 5 * 1024 * 1024) {
-            alert('Immagine troppo grande (max 5MB). Scegli un file più piccolo.');
+            showToast({ message: 'Immagine troppo grande (max 5MB). Scegli un file più piccolo.' });
             return;
         }
         const reader = new FileReader();
@@ -269,12 +284,12 @@ AppStorage.ready(() => {
                     out = bg.toDataURL('image/jpeg', 0.8);
                 }
                 if (out.length > 150 * 1024) {
-                    alert('Immagine ancora troppo pesante dopo ottimizzazione, usa un URL esterno.');
+                    showToast({ message: 'Immagine ancora troppo pesante dopo ottimizzazione, usa un URL esterno.' });
                     return;
                 }
                 callback(out);
             };
-            img.onerror = () => alert('File immagine non valido.');
+            img.onerror = () => showToast({ message: 'File immagine non valido.' });
             img.src = e.target.result;
         };
         reader.readAsDataURL(file);
@@ -294,12 +309,12 @@ AppStorage.ready(() => {
                 const file = e.target.files[0];
                 if (!file) return;
                 
-                fileBtn.innerHTML = window.AppIcons.getSvg('spinner', { width: 16, height: 16 });
+                fileBtn.innerHTML = AppIcons.getSvg('spinner', { width: 16, height: 16 });
                 fileBtn.style.pointerEvents = 'none';
                 
                 optimizeImage(file, (optimizedBase64) => {
                     iconInput.value = optimizedBase64;
-                    fileBtn.innerHTML = window.AppIcons.getSvg('upload', { width: 16, height: 16 });
+                    fileBtn.innerHTML = AppIcons.getSvg('upload', { width: 16, height: 16 });
                     fileBtn.style.pointerEvents = 'auto';
                 });
             });
@@ -416,7 +431,7 @@ AppStorage.ready(() => {
 
             const editToggleBtn = document.createElement('button');
             editToggleBtn.className = isEditMode ? 'edit-mode-btn active' : 'edit-mode-btn';
-            editToggleBtn.innerHTML = isEditMode ? (window.AppIcons ? window.AppIcons.getSvg('check', { width: 14, height: 14 }) : '') : (window.AppIcons ? window.AppIcons.getSvg('editMode', { width: 14, height: 14 }) : '');
+            editToggleBtn.innerHTML = isEditMode ? (AppIcons ? AppIcons.getSvg('check', { width: 14, height: 14 }) : '') : (AppIcons ? AppIcons.getSvg('editMode', { width: 14, height: 14 }) : '');
             editToggleBtn.title = isEditMode ? 'Esci dalla modifica' : 'Modifica collegamenti';
             editToggleBtn.addEventListener('click', toggleEditModeHandler);
             emptyHeader.appendChild(editToggleBtn);
@@ -493,7 +508,7 @@ AppStorage.ready(() => {
                 
                 const dragHandle = document.createElement('span');
                 dragHandle.className = 'category-drag-handle';
-                dragHandle.innerHTML = window.AppIcons.getSvg('drag', { width: 14, height: 14 });
+                dragHandle.innerHTML = AppIcons.getSvg('drag', { width: 14, height: 14 });
                 headerDiv.appendChild(dragHandle);
 
                 const titleSpan = document.createElement('span');
@@ -507,7 +522,7 @@ AppStorage.ready(() => {
                 // Edit Category
                 const editCatBtn = document.createElement('button');
                 editCatBtn.className = 'category-action-btn edit tooltip';
-                editCatBtn.innerHTML = window.AppIcons.getSvg('edit', { width: 14, height: 14 }) + '<span class="tooltiptext">Rinomina</span>';
+                editCatBtn.innerHTML = AppIcons.getSvg('edit', { width: 14, height: 14 }) + '<span class="tooltiptext">Rinomina</span>';
                 editCatBtn.title = '';
                 editCatBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -522,7 +537,7 @@ AppStorage.ready(() => {
                         () => {
                             const newTitle = document.getElementById('dialog-category-title').value.trim();
                             if (!newTitle) {
-                                alert('Inserisci un nome per la categoria!');
+                                showToast({ message: 'Inserisci un nome per la categoria!' });
                                 return;
                             }
                             category.title = newTitle;
@@ -536,7 +551,7 @@ AppStorage.ready(() => {
                 // Delete Category
                 const deleteCatBtn = document.createElement('button');
                 deleteCatBtn.className = 'category-action-btn delete tooltip';
-                deleteCatBtn.innerHTML = window.AppIcons.getSvg('trash', { width: 14, height: 14 }) + '<span class="tooltiptext">Elimina Categoria</span>';
+                deleteCatBtn.innerHTML = AppIcons.getSvg('trash', { width: 14, height: 14 }) + '<span class="tooltiptext">Elimina Categoria</span>';
                 deleteCatBtn.title = '';
                 deleteCatBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -558,7 +573,7 @@ AppStorage.ready(() => {
                 if (catIndex === 0) {
                     const editToggleBtn = document.createElement('button');
                     editToggleBtn.className = 'edit-mode-btn active';
-                    editToggleBtn.innerHTML = window.AppIcons.getSvg('check', { width: 14, height: 14 });
+                    editToggleBtn.innerHTML = AppIcons.getSvg('check', { width: 14, height: 14 });
                     editToggleBtn.title = 'Esci dalla modifica';
                     editToggleBtn.style.marginLeft = '8px';
                     editToggleBtn.addEventListener('click', toggleEditModeHandler);
@@ -586,7 +601,7 @@ AppStorage.ready(() => {
                     if (catIndex === 0) {
                         const editToggleBtn = document.createElement('button');
                         editToggleBtn.className = 'edit-mode-btn';
-                        editToggleBtn.innerHTML = window.AppIcons.getSvg('editMode', { width: 14, height: 14 });
+                        editToggleBtn.innerHTML = AppIcons.getSvg('editMode', { width: 14, height: 14 });
                         editToggleBtn.title = 'Modifica collegamenti';
                         editToggleBtn.style.marginLeft = '8px';
                         editToggleBtn.addEventListener('click', toggleEditModeHandler);
@@ -676,7 +691,7 @@ AppStorage.ready(() => {
                     // Edit button on link overlay (three dots)
                     const editBtn = document.createElement('button');
                     editBtn.className = 'app-action-btn edit tooltip';
-                    editBtn.innerHTML = window.AppIcons.getSvg('edit', { width: 14, height: 14 }) + '<span class="tooltiptext">Modifica</span>';
+                    editBtn.innerHTML = AppIcons.getSvg('edit', { width: 14, height: 14 }) + '<span class="tooltiptext">Modifica</span>';
                     editBtn.title = '';
                     editBtn.addEventListener('click', (e) => {
                         e.preventDefault();
@@ -698,7 +713,7 @@ AppStorage.ready(() => {
                                     <input type="text" id="dialog-link-icon" class="dialog-input" style="flex-grow: 1;" value="${escapeHtml(link.icon || '')}" placeholder="Inserisci URL o carica file" />
                                     <input type="file" id="dialog-link-file" style="display: none;" accept="image/*" />
                                     <button type="button" id="dialog-link-file-btn" class="dialog-cancel-btn" style="margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 6px; box-sizing: border-box; flex-shrink: 0;" title="Carica file locale">
-                                        ${window.AppIcons.getSvg('upload', { width: 16, height: 16 })}
+                                        ${AppIcons.getSvg('upload', { width: 16, height: 16 })}
                                     </button>
                                 </div>
                             </div>
@@ -709,7 +724,7 @@ AppStorage.ready(() => {
                                 const newIcon = document.getElementById('dialog-link-icon').value.trim();
 
                                 if (!newName || !newUrl) {
-                                    alert('Inserisci sia il nome che l\'URL del collegamento!');
+                                    showToast({ message: 'Inserisci sia il nome che l\'URL del collegamento!' });
                                     return;
                                 }
 
@@ -733,7 +748,7 @@ AppStorage.ready(() => {
                     // Delete button on link overlay (red X)
                     const deleteBtn = document.createElement('button');
                     deleteBtn.className = 'app-action-btn delete tooltip';
-                    deleteBtn.innerHTML = (window.AppIcons ? window.AppIcons.getSvg('trash', { width: 14, height: 14 }) : '') + '<span class="tooltiptext">Elimina Link</span>';
+                    deleteBtn.innerHTML = (AppIcons ? AppIcons.getSvg('trash', { width: 14, height: 14 }) : '') + '<span class="tooltiptext">Elimina Link</span>';
                     deleteBtn.title = '';
                     deleteBtn.addEventListener('click', (e) => {
                         e.preventDefault();
@@ -791,7 +806,7 @@ AppStorage.ready(() => {
                 
                 const plusBtn = document.createElement('div');
                 plusBtn.className = 'add-link-btn-sidebar';
-                plusBtn.innerHTML = window.AppIcons ? window.AppIcons.getSvg('plus', { width: 16, height: 16, strokeWidth: 3 }) : '';
+                plusBtn.innerHTML = AppIcons ? AppIcons.getSvg('plus', { width: 16, height: 16, strokeWidth: 3 }) : '';
                 plusBtn.title = 'Aggiungi Link';
                 plusBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -812,7 +827,7 @@ AppStorage.ready(() => {
                                 <input type="text" id="dialog-link-icon" class="dialog-input" style="flex-grow: 1;" placeholder="es. images/wikipedia.svg" />
                                 <input type="file" id="dialog-link-file" style="display: none;" accept="image/*" />
                                 <button type="button" id="dialog-link-file-btn" class="dialog-cancel-btn" style="margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 6px; box-sizing: border-box; flex-shrink: 0;" title="Carica file locale">
-                                    ${window.AppIcons.getSvg('upload', { width: 16, height: 16 })}
+                                    ${AppIcons.getSvg('upload', { width: 16, height: 16 })}
                                 </button>
                             </div>
                         </div>
@@ -823,7 +838,7 @@ AppStorage.ready(() => {
                             const newIcon = document.getElementById('dialog-link-icon').value.trim();
 
                             if (!newName || !newUrl) {
-                                alert('Inserisci sia il nome che l\'URL del collegamento!');
+                                showToast({ message: 'Inserisci sia il nome che l\'URL del collegamento!' });
                                 return;
                             }
 
@@ -862,7 +877,7 @@ AppStorage.ready(() => {
 
             const addCatBtn = document.createElement('button');
             addCatBtn.className = 'add-category-btn-sidebar';
-            addCatBtn.innerHTML = (window.AppIcons ? window.AppIcons.getSvg('plus', { width: 14, height: 14, strokeWidth: 3, style: 'vertical-align: middle; margin-right: 4px;' }) : '') + ' Aggiungi Categoria';
+            addCatBtn.innerHTML = (AppIcons ? AppIcons.getSvg('plus', { width: 14, height: 14, strokeWidth: 3, style: 'vertical-align: middle; margin-right: 4px;' }) : '') + ' Aggiungi Categoria';
             addCatBtn.addEventListener('click', () => {
                 showEditDialog(
                     "Aggiungi Categoria",
@@ -875,7 +890,7 @@ AppStorage.ready(() => {
                     () => {
                         const newTitle = document.getElementById('dialog-category-title').value.trim();
                         if (!newTitle) {
-                            alert('Inserisci un nome per la categoria!');
+                            showToast({ message: 'Inserisci un nome per la categoria!' });
                             return;
                         }
                         const id = 'cat_' + Date.now();
@@ -925,34 +940,34 @@ AppStorage.ready(() => {
         });
 
         if (chatProviderSelect) {
-            chatProviderSelect.value = AppStorage.getItem('chat_provider') || 'openai';
+            chatProviderSelect.value = store.get('chat_provider') || 'openai';
         }
 
         if (chatModelInput) {
-            chatModelInput.value = AppStorage.getItem('chat_model') || 'gpt-4o-mini';
+            chatModelInput.value = store.get('chat_model') || 'gpt-4o-mini';
         }
 
         if (chatEndpointInput) {
-            chatEndpointInput.value = AppStorage.getItem('chat_endpoint') || 'https://api.openai.com/v1';
+            chatEndpointInput.value = store.get('chat_endpoint') || 'https://api.openai.com/v1';
         }
 
         const profileNameInput = document.getElementById('settings-profile-name');
         if (profileNameInput) {
-            profileNameInput.value = AppStorage.getItem('profile_name') || '';
+            profileNameInput.value = store.get('profile_name') || '';
             profileNameInput.placeholder = 'es. Mario';
         }
 
         if (chatKeyInput) {
-            chatKeyInput.value = AppStorage.getItem('chat_api_key') || AppStorage.getItem('gemini_api_key') || '';
+            chatKeyInput.value = store.get('chat_api_key') || store.get('gemini_api_key') || '';
         }
-        weatherInput.value = AppStorage.getItem('weather_api_key') || '';
-        latInput.value = AppStorage.getItem('weather_lat') || DEFAULT_LAT;
-        lonInput.value = AppStorage.getItem('weather_lon') || DEFAULT_LON;
+        weatherInput.value = store.get('weather_api_key') || '';
+        latInput.value = store.get('weather_lat') || DEFAULT_LAT;
+        lonInput.value = store.get('weather_lon') || DEFAULT_LON;
 
         // Load Spotify fields
         const spotifyClientIdInput = document.getElementById('settings-spotify-client-id');
         if (spotifyClientIdInput) {
-            spotifyClientIdInput.value = AppStorage.getItem('spotify_client_id') || '';
+            spotifyClientIdInput.value = store.get('spotify_client_id') || '';
         }
 
         const spotifyRedirectUriInput = document.getElementById('settings-spotify-redirect-uri');
@@ -962,7 +977,7 @@ AppStorage.ready(() => {
 
         const spotifyDisconnectContainer = document.getElementById('settings-spotify-disconnect-container');
         if (spotifyDisconnectContainer) {
-            const hasRefreshToken = AppStorage.getItem('spotify_refresh_token');
+            const hasRefreshToken = Boolean(store.get('spotify_refresh_token'));
             spotifyDisconnectContainer.style.display = hasRefreshToken ? 'block' : 'none';
         }
 
@@ -970,12 +985,12 @@ AppStorage.ready(() => {
         // Load Google Calendar fields
         const googleClientIdInput = document.getElementById('settings-google-client-id');
         if (googleClientIdInput) {
-            googleClientIdInput.value = AppStorage.getItem('google_client_id') || '';
+            googleClientIdInput.value = store.get('google_client_id') || '';
         }
 
         const googleClientSecretInput = document.getElementById('settings-google-client-secret');
         if (googleClientSecretInput) {
-            googleClientSecretInput.value = AppStorage.getItem('google_client_secret') || '';
+            googleClientSecretInput.value = store.get('google_client_secret') || '';
         }
 
         const googleRedirectUriInput = document.getElementById('settings-google-redirect-uri');
@@ -986,20 +1001,15 @@ AppStorage.ready(() => {
         const googleDisconnectContainer = document.getElementById('settings-google-disconnect-container');
         if (googleDisconnectContainer) {
             // Usa l'helper esposto dal calendario per non disallinearsi dalla sidebar
-            const connected = (typeof window.isGoogleCalendarConnected === 'function')
-                ? window.isGoogleCalendarConnected()
+            const connected = (typeof GoogleCalendarActions.isConnected === 'function')
+                ? GoogleCalendarActions.isConnected()
                 : Boolean(AppStorage.getItem('google_calendar_access_token'));
             googleDisconnectContainer.style.display = connected ? 'block' : 'none';
         }
 
         // Array vuoto = utente ha disattivato tutto: deve restare vuoto, niente fallback.
-        let enabledCentralTabs = [];
-        try {
-            const storedCentralTabs = JSON.parse(AppStorage.getItem('central_tabs_enabled'));
-            enabledCentralTabs = Array.isArray(storedCentralTabs) ? storedCentralTabs : ['calendar', 'rss', 'game'];
-        } catch (e) {
-            enabledCentralTabs = ['calendar', 'rss', 'game'];
-        }
+        const storedCentralTabs = store.get('central_tabs_enabled');
+        const enabledCentralTabs = Array.isArray(storedCentralTabs) ? storedCentralTabs : [];
         
         const tabCalendarCheckbox = document.getElementById('settings-tab-calendar-enabled');
         if (tabCalendarCheckbox) tabCalendarCheckbox.checked = enabledCentralTabs.includes('calendar');
@@ -1013,10 +1023,10 @@ AppStorage.ready(() => {
         if (tabGameCheckboxLoad) tabGameCheckboxLoad.checked = enabledCentralTabs.includes('game');
         
         if (defaultSearchEngineSelect) {
-            defaultSearchEngineSelect.value = AppStorage.getItem('defaultSearchEngine') || 'google';
+            defaultSearchEngineSelect.value = store.get('defaultSearchEngine') || 'google';
         }
         if (aiSearchEnabledToggle) {
-            aiSearchEnabledToggle.checked = AppStorage.getItem('aiSearchEnabled') !== 'false';
+            aiSearchEnabledToggle.checked = Boolean(store.get('aiSearchEnabled'));
         }
 
         renderIframeSitesList();
@@ -1043,7 +1053,7 @@ AppStorage.ready(() => {
     saveBtn.addEventListener('click', () => {
         // Save Widget states
         WIDGET_TOGGLES.forEach(({ el, key }) => {
-            if (el) AppStorage.setItem(key, el.checked ? 'true' : 'false');
+            if (el) store.set(key, Boolean(el.checked));
         });
 
         // Save Central Column tab selections
@@ -1082,29 +1092,29 @@ AppStorage.ready(() => {
             }
         }
 
-        AppStorage.setItem('central_tabs_enabled', JSON.stringify(enabledCentralTabs));
+        store.set('central_tabs_enabled', enabledCentralTabs);
 
         // Se l'utente attiva almeno uno dei widget della colonna sinistra, salva widgets_activated_once
-        if (window.anyLeftWidgetEnabled()) {
-            AppStorage.setItem('widgets_activated_once', 'true');
+        if (anyLeftWidgetEnabled()) {
+            store.set('widgets_activated_once', true);
         }
 
         if (chatProviderSelect) {
-            AppStorage.setItem('chat_provider', chatProviderSelect.value);
+            store.set('chat_provider', chatProviderSelect.value);
         }
         if (chatModelInput) {
-            AppStorage.setItem('chat_model', chatModelInput.value.trim() || 'gpt-4o-mini');
+            store.set('chat_model', chatModelInput.value.trim() || 'gpt-4o-mini');
         }
 
         if (chatEndpointInput) {
             const savedChatEndpoint = chatEndpointInput.value.trim() || 'https://api.openai.com/v1';
-            AppStorage.setItem('chat_endpoint', savedChatEndpoint);
+            store.set('chat_endpoint', savedChatEndpoint);
             requestChatEndpointPermission(savedChatEndpoint);
         }
 
         const profileNameInputSave = document.getElementById('settings-profile-name');
         if (profileNameInputSave) {
-            AppStorage.setItem('profile_name', profileNameInputSave.value.trim().slice(0, 30));
+            store.set('profile_name', profileNameInputSave.value.trim().slice(0, 30));
         }
 
         // Save API Keys
@@ -1116,39 +1126,39 @@ AppStorage.ready(() => {
         if (!lat) lat = DEFAULT_LAT;
         if (!lon) lon = DEFAULT_LON;
 
-        AppStorage.setItem('chat_api_key', chatKey);
-        AppStorage.setItem('gemini_api_key', chatKey);
-        AppStorage.setItem('weather_api_key', weatherKey);
-        AppStorage.setItem('weather_lat', lat);
-        AppStorage.setItem('weather_lon', lon);
+        store.set('chat_api_key', chatKey);
+        store.set('gemini_api_key', chatKey);
+        store.set('weather_api_key', weatherKey);
+        store.set('weather_lat', lat);
+        store.set('weather_lon', lon);
 
         // Save Spotify Client ID
         const spotifyClientIdInput = document.getElementById('settings-spotify-client-id');
         if (spotifyClientIdInput) {
-            AppStorage.setItem('spotify_client_id', spotifyClientIdInput.value.trim());
+            store.set('spotify_client_id', spotifyClientIdInput.value.trim());
         }
 
-        // Save Google Client ID (with format validation to catch redirect_uri_mismatch early)
+        // Save Google Client ID (con validazione formato per anticipare redirect_uri_mismatch)
         const googleClientIdInput = document.getElementById('settings-google-client-id');
         if (googleClientIdInput) {
             const gid = googleClientIdInput.value.trim();
             if (gid && !/^.*\.apps\.googleusercontent\.com$/.test(gid)) {
-                alert('Attenzione: il Google Client ID non sembra valido (deve terminare con .apps.googleusercontent.com). Salvato comunque, ma il login fallirà con redirect_uri_mismatch se sbagliato.');
+                showToast({ message: 'Attenzione: il Google Client ID non sembra valido (deve terminare con .apps.googleusercontent.com). Salvato comunque, ma il login fallirà con redirect_uri_mismatch se sbagliato.' });
             }
-            AppStorage.setItem('google_client_id', gid);
+            store.set('google_client_id', gid);
         }
 
         const googleClientSecretInput = document.getElementById('settings-google-client-secret');
         if (googleClientSecretInput) {
-            AppStorage.setItem('google_client_secret', googleClientSecretInput.value.trim());
+            store.set('google_client_secret', googleClientSecretInput.value.trim());
         }
 
         // Save Searchbar settings
         if (defaultSearchEngineSelect) {
-            AppStorage.setItem('defaultSearchEngine', defaultSearchEngineSelect.value);
+            store.set('defaultSearchEngine', defaultSearchEngineSelect.value);
         }
         if (aiSearchEnabledToggle) {
-            AppStorage.setItem('aiSearchEnabled', aiSearchEnabledToggle.checked ? 'true' : 'false');
+            store.set('aiSearchEnabled', Boolean(aiSearchEnabledToggle.checked));
         }
 
 
@@ -1165,9 +1175,9 @@ AppStorage.ready(() => {
     if (disconnectSpotifyBtn) {
         disconnectSpotifyBtn.addEventListener('click', () => {
             if (confirm('Sei sicuro di voler scollegare il tuo account Spotify?')) {
-                if (window.logoutSpotify) {
-                    window.logoutSpotify();
-                    alert('Account Spotify scollegato con successo.');
+                if (SpotifyActions.logout) {
+                    SpotifyActions.logout();
+                    showToast({ message: 'Account Spotify scollegato con successo.' });
                 }
             }
         });
@@ -1178,12 +1188,12 @@ AppStorage.ready(() => {
     if (disconnectGoogleBtn) {
         disconnectGoogleBtn.addEventListener('click', () => {
             if (confirm('Sei sicuro di voler scollegare il tuo account Google Calendar?')) {
-                if (window.logoutGoogleCalendar) {
-                    window.logoutGoogleCalendar();
+                if (GoogleCalendarActions.logout) {
+                    GoogleCalendarActions.logout();
                     // Il bottone non deve restare visibile dopo lo scollegamento
                     const container = document.getElementById('settings-google-disconnect-container');
                     if (container) container.style.display = 'none';
-                    alert('Account Google Calendar scollegato con successo.');
+                    showToast({ message: 'Account Google Calendar scollegato con successo.' });
                 }
             }
         });
@@ -1225,8 +1235,8 @@ AppStorage.ready(() => {
                 iframes.splice(index, 1);
                 AppStorage.setItem('central_tabs_iframes', JSON.stringify(iframes));
                 renderIframeSitesList();
-                if (typeof window.CentralTabs?.refresh === 'function') {
-                    window.CentralTabs.refresh();
+                if (typeof CentralTabs?.refresh === 'function') {
+                    CentralTabs.refresh();
                 }
             });
             
@@ -1241,7 +1251,7 @@ AppStorage.ready(() => {
             const parsed = JSON.parse(AppStorage.getItem('rss_feeds'));
             if (Array.isArray(parsed)) return parsed;
         } catch (e) { /* fallback ai default */ }
-        return (window.DEFAULT_RSS_FEEDS || []).map(feed => ({ ...feed }));
+        return (DEFAULT_RSS_FEEDS || []).map(feed => ({ ...feed }));
     }
 
     // Render and manage RSS feeds in settings
@@ -1276,8 +1286,8 @@ AppStorage.ready(() => {
                 feeds.splice(index, 1);
                 AppStorage.setItem('rss_feeds', JSON.stringify(feeds));
                 renderRssFeedsList();
-                if (typeof window.CentralTabs?.refresh === 'function') {
-                    window.CentralTabs.refresh();
+                if (typeof CentralTabs?.refresh === 'function') {
+                    CentralTabs.refresh();
                 }
             });
             
@@ -1295,7 +1305,7 @@ AppStorage.ready(() => {
             let url = urlInput.value.trim();
 
             if (!name || !url) {
-                alert('Per favore inserisci sia il nome che l\'URL.');
+                showToast({ message: 'Per favore inserisci sia il nome che l\'URL.' });
                 return;
             }
 
@@ -1320,8 +1330,8 @@ AppStorage.ready(() => {
             nameInput.value = '';
             urlInput.value = '';
             renderIframeSitesList();
-            if (typeof window.CentralTabs?.refresh === 'function') {
-                window.CentralTabs.refresh();
+            if (typeof CentralTabs?.refresh === 'function') {
+                CentralTabs.refresh();
             }
         });
     }
@@ -1329,14 +1339,14 @@ AppStorage.ready(() => {
     // Add RSS feed button handler
     const addRssBtn = document.getElementById('add-rss-btn');
     if (addRssBtn) {
-        addRssBtn.addEventListener('click', () => {
+        addRssBtn.addEventListener('click', async () => {
             const nameInput = document.getElementById('new-rss-name');
             const urlInput = document.getElementById('new-rss-url');
             const name = nameInput.value.trim();
             let url = urlInput.value.trim();
 
             if (!name || !url) {
-                alert('Per favore inserisci sia il nome che l\'URL.');
+                showToast({ message: 'Per favore inserisci sia il nome che l\'URL.' });
                 return;
             }
 
@@ -1355,8 +1365,19 @@ AppStorage.ready(() => {
             nameInput.value = '';
             urlInput.value = '';
             renderRssFeedsList();
-            if (typeof window.CentralTabs?.refresh === 'function') {
-                window.CentralTabs.refresh();
+
+            // Permesso host on-demand per il nuovo feed (gesto utente sul click).
+            try {
+                const perm = await requestRssPermissions([{ name, url }]);
+                if (perm.missing && perm.missing.includes(url)) {
+                    console.warn('[RSS] Permesso host non concesso per', url);
+                }
+            } catch (err) {
+                console.warn('[RSS] Richiesta permesso host fallita:', err && err.message ? err.message : err);
+            }
+
+            if (typeof CentralTabs?.refresh === 'function') {
+                CentralTabs.refresh();
             }
         });
     }
@@ -1371,44 +1392,13 @@ AppStorage.ready(() => {
     if (exportBtn) {
         exportBtn.addEventListener('click', () => {
             try {
-                const SENSITIVE_KEYS = new Set([
-                    'chat_api_key', 'gemini_api_key', 'weather_api_key',
-                    'spotify_client_id', 'google_client_id', 'google_client_secret',
-                    'spotify_access_token', 'spotify_refresh_token', 'spotify_expires_at',
-                    'google_calendar_access_token', 'google_calendar_expires_at',
-                    'google_calendar_refresh_token'
-                ]);
-                // Cache e cronologia chat non sono impostazioni: tenerle fuori dal
-                // backup evita file gonfi e la copia dei contenuti delle conversazioni.
-                const VOLATILE_KEYS = new Set([
-                    'chat_history', 'weather_full_cache', 'stocks_cache', 'version_check_cache'
-                ]);
-                const VOLATILE_PREFIXES = ['rss_cache_'];
                 const includeSecrets = confirm(
                     'Esportare anche le API key e i token OAuth?\n\n' +
                     'OK = includi tutto (comodo ma il file conterrà segreti in chiaro, non condividerlo).\n' +
                     'Annulla = escludi chiavi e token (consigliato per condivisioni/backup sicuri).'
                 );
-                const backup = { _meta: { app: 'custom-new-tab', version: 1, exportedAt: new Date().toISOString(), secretsIncluded: includeSecrets } };
-                for (let i = 0; i < AppStorage.length; i++) {
-                    const key = AppStorage.key(i);
-                    if (!includeSecrets && SENSITIVE_KEYS.has(key)) continue;
-                    if (VOLATILE_KEYS.has(key) || VOLATILE_PREFIXES.some(prefix => key.startsWith(prefix))) continue;
-                    const rawVal = AppStorage.getItem(key);
-                    if (rawVal === null || rawVal === undefined) continue;
+                const backup = exportBackup(store, { includeSecrets });
 
-                    const trimmed = rawVal.trim();
-                    if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
-                        try {
-                            backup[key] = JSON.parse(rawVal);
-                        } catch (e) {
-                            backup[key] = rawVal;
-                        }
-                    } else {
-                        backup[key] = rawVal;
-                    }
-                }
-                
                 const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -1418,9 +1408,34 @@ AppStorage.ready(() => {
                 URL.revokeObjectURL(url);
             } catch (error) {
                 console.error("Errore durante l'esportazione delle impostazioni:", error);
-                alert("Si è verificato un errore durante l'esportazione.");
+                showToast({ message: "Si è verificato un errore durante l'esportazione." });
             }
         });
+    }
+
+    function sanitizeImportedPayload(payload) {
+        const target = payload && payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+            ? payload.data
+            : payload;
+        if (!target || typeof target !== 'object') return payload;
+        if (Array.isArray(target.custom_links)) {
+            target.custom_links = target.custom_links
+                .filter((cat) => cat && typeof cat === 'object')
+                .map((cat) => Object.assign({}, cat, {
+                    links: Array.isArray(cat.links)
+                        ? cat.links.filter((link) => link && typeof link.url === 'string' && /^https?:\/\//i.test(link.url.trim()))
+                        : []
+                }));
+        }
+        if (Array.isArray(target.central_tabs_iframes)) {
+            target.central_tabs_iframes = target.central_tabs_iframes
+                .filter((site) => site && typeof site.url === 'string' && /^https?:\/\//i.test(site.url.trim()));
+        }
+        if (Array.isArray(target.rss_feeds)) {
+            target.rss_feeds = target.rss_feeds
+                .filter((feed) => feed && typeof feed.url === 'string' && /^https?:\/\//i.test(feed.url.trim()));
+        }
+        return payload;
     }
 
     function processImportFile(file) {
@@ -1434,7 +1449,8 @@ AppStorage.ready(() => {
                     throw new Error('Il file selezionato non contiene un JSON valido.');
                 }
 
-                const keys = Object.keys(data).filter(k => k !== '_meta');
+                const entries = (data.data && typeof data.data === 'object' && !Array.isArray(data.data)) ? data.data : data;
+                const keys = Object.keys(entries).filter((k) => k !== '_meta');
                 if (keys.length === 0) {
                     throw new Error('Il file di backup è vuoto.');
                 }
@@ -1445,46 +1461,32 @@ AppStorage.ready(() => {
 
                 const confirmImport = confirm(
                     `File di backup caricato: "${file.name}" (${keys.length} configurazioni trovate).${secretsNote}\n\n` +
-                    "Sei sicuro di voler importare queste impostazioni? " +
-                    "Tutti i dati e i link correnti verranno sovrascritti permanentemente.\n\n" +
-                    "La pagina verrà ricaricata immediatamente al termine."
+                    'Sei sicuro di voler importare queste impostazioni? ' +
+                    'Le voci presenti nel backup sovrascriveranno quelle corrispondenti; gli altri dati restano invariati.\n\n' +
+                    'La pagina verrà ricaricata immediatamente al termine.'
                 );
 
                 if (confirmImport) {
-                    if (data.custom_links && Array.isArray(data.custom_links)) {
-                        data.custom_links.forEach(cat => {
-                            if (cat && Array.isArray(cat.links)) {
-                                cat.links = cat.links.filter(l => l && typeof l.url === 'string' && /^https?:\/\//i.test(l.url.trim()));
-                            }
-                        });
+                    const sanitized = sanitizeImportedPayload(data);
+                    const validation = importBackup(store, sanitized, { validateOnly: true });
+                    if (validation.errors.length > 0) {
+                        const first = validation.errors[0];
+                        throw new Error(`Backup non valido (${first.key}: ${first.error})`);
                     }
-                    if (data.central_tabs_iframes && Array.isArray(data.central_tabs_iframes)) {
-                        data.central_tabs_iframes = data.central_tabs_iframes.filter(s => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url.trim()));
+                    const result = importBackup(store, sanitized);
+                    if (result.errors.length > 0) {
+                        const first = result.errors[0];
+                        throw new Error(`Import non riuscito (${first.key}: ${first.error})`);
                     }
-                    if (data.rss_feeds && Array.isArray(data.rss_feeds)) {
-                        data.rss_feeds = data.rss_feeds.filter(f => f && typeof f.url === 'string' && /^https?:\/\//i.test(f.url.trim()));
-                    }
-
-                    AppStorage.clear();
-                    keys.forEach(key => {
-                        const val = data[key];
-                        if (val === null || val === undefined) return;
-
-                        if (typeof val === 'object') {
-                            AppStorage.setItem(key, JSON.stringify(val));
-                        } else {
-                            AppStorage.setItem(key, String(val));
-                        }
-                    });
 
                     AppStorage.flush().finally(() => {
-                        alert("Impostazioni importate con successo! Ricaricamento in corso...");
+                        showToast({ message: `Impostazioni importate con successo (${result.imported.length} voci)! Ricaricamento in corso...` });
                         window.location.reload();
                     });
                 }
             } catch (error) {
                 console.error("Errore durante l'importazione delle impostazioni:", error);
-                alert("Errore nell'importazione: " + error.message);
+                showToast({ message: 'Errore nell\'importazione: ' + error.message });
             }
         };
         reader.readAsText(file);
@@ -1514,7 +1516,7 @@ AppStorage.ready(() => {
             if (file) {
                 processImportFile(file);
             } else {
-                alert("Seleziona prima un file JSON da importare.");
+                showToast({ message: "Seleziona prima un file JSON da importare." });
             }
         });
     }

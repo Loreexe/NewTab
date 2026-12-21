@@ -1,4 +1,11 @@
+import { AppStorage } from './storage.js';
+import { anyLeftWidgetEnabled } from './defaults.js';
+import { getAppStore } from '../core/store.js';
+
+export const AdjustLayout = { refresh: () => {} };
+
 AppStorage.ready(() => {
+    const store = getAppStore();
     const leftSidebar = document.getElementById('col-sinistra');
     const rightSidebar = document.getElementById('sidebar-right-container');
     const resizerLeft = document.getElementById('resizer-left');
@@ -110,20 +117,20 @@ AppStorage.ready(() => {
 
     // Applica stati di visibilità dei widget in base alle impostazioni
     // Weather e Chat sono disattivati di default, Spotify rimane attivo di default
-    const weatherEnabled = AppStorage.getItem('weather_enabled') === 'true';
-    const chatEnabled = AppStorage.getItem('chat_enabled') === 'true';
-    const spotifyEnabled = AppStorage.getItem('spotify_enabled') !== 'false';
-    const pomodoroEnabled = AppStorage.getItem('pomodoro_enabled') === 'true';
-    const countdownEnabled = AppStorage.getItem('countdown_enabled') === 'true';
-    const sysmonitorEnabled = AppStorage.getItem('sysmonitor_enabled') === 'true';
-    const stocksEnabled = AppStorage.getItem('stocks_enabled') === 'true';
-    const converterEnabled = AppStorage.getItem('converter_enabled') === 'true';
-    const widgetsActivatedOnce = AppStorage.getItem('widgets_activated_once') === 'true';
+    const weatherEnabled = store.get('weather_enabled') === true;
+    const chatEnabled = store.get('chat_enabled') === true;
+    const spotifyEnabled = store.get('spotify_enabled') !== false;
+    const pomodoroEnabled = store.get('pomodoro_enabled') === true;
+    const countdownEnabled = store.get('countdown_enabled') === true;
+    const sysmonitorEnabled = store.get('sysmonitor_enabled') === true;
+    const stocksEnabled = store.get('stocks_enabled') === true;
+    const converterEnabled = store.get('converter_enabled') === true;
+    const widgetsActivatedOnce = store.get('widgets_activated_once') === true;
 
     // Se almeno un widget della colonna sinistra è attivo, aggiorna widgets_activated_once a true
-    const leftWidgetsActive = window.anyLeftWidgetEnabled();
+    const leftWidgetsActive = anyLeftWidgetEnabled();
     if (leftWidgetsActive && !widgetsActivatedOnce) {
-        AppStorage.setItem('widgets_activated_once', 'true');
+        store.set('widgets_activated_once', true);
     }
 
     const weatherSection = document.getElementById('weather-section');
@@ -365,37 +372,48 @@ AppStorage.ready(() => {
     const resizerTodo = document.getElementById('resizer-todo');
 
     if (todoSidebar && resizerTodo && toggleButton) {
-        // Carica la larghezza salvata
-        const savedTodoWidth = AppStorage.getItem('todo-sidebar-width');
-        const isCollapsed = todoSidebar.classList.contains('open'); // in todo.js, "open" significa chiuso/collassato
-        if (savedTodoWidth && !isCollapsed) {
-            todoSidebar.style.width = savedTodoWidth;
+        const TODO_DEFAULT_WIDTH = '240px';
+        const TODO_MIN_WIDTH = 180;
+        const TODO_MAX_WIDTH = 320;
+        const getSavedTodoWidth = () => store.get('todo-sidebar-width') || TODO_DEFAULT_WIDTH;
+        const syncTodoToggleAria = () => {
+            const collapsed = todoSidebar.classList.contains('is-collapsed');
+            toggleButton.setAttribute('aria-expanded', String(!collapsed));
+            toggleButton.setAttribute('aria-label', collapsed ? 'Espandi To-Do' : 'Collassa To-Do');
+        };
+
+        // Ripristina la larghezza solo se espansa; da collassata vince la rail CSS.
+        if (!todoSidebar.classList.contains('is-collapsed')) {
+            todoSidebar.style.width = getSavedTodoWidth();
+        } else {
+            todoSidebar.style.width = '';
         }
+        syncTodoToggleAria();
 
         bindHorizontalResizer(resizerTodo, {
             onStart: () => ({ startWidth: todoSidebar.getBoundingClientRect().width }),
             onDrag: ({ startWidth }, deltaX) => {
                 const centroWidth = document.querySelector('.centro')?.clientWidth || 600;
-                const maxTodoWidth = Math.max(150, Math.min(450, centroWidth - 200));
-                const newWidth = Math.max(150, Math.min(startWidth + deltaX, maxTodoWidth));
+                const maxTodoWidth = Math.max(TODO_MIN_WIDTH, Math.min(TODO_MAX_WIDTH, centroWidth - 200));
+                const newWidth = Math.max(TODO_MIN_WIDTH, Math.min(startWidth + deltaX, maxTodoWidth));
                 todoSidebar.style.width = `${newWidth}px`;
             },
             onStop: () => {
-                if (!todoSidebar.classList.contains('open')) {
-                    AppStorage.setItem('todo-sidebar-width', todoSidebar.style.width);
+                if (!todoSidebar.classList.contains('is-collapsed') && todoSidebar.style.width) {
+                    store.set('todo-sidebar-width', todoSidebar.style.width);
                 }
             }
         });
 
         // Pulisce o ripristina la larghezza inline quando si clicca sul pulsante collassa/espandi
         toggleButton.addEventListener('click', () => {
-            todoSidebar.classList.toggle('open');
-            if (todoSidebar.classList.contains('open')) {
-                todoSidebar.style.width = ''; // Rimuove larghezza inline per far funzionare il collasso CSS a 28px
+            const collapsed = todoSidebar.classList.toggle('is-collapsed');
+            if (collapsed) {
+                todoSidebar.style.width = '';
             } else {
-                const savedWidth = AppStorage.getItem('todo-sidebar-width') || '220px';
-                todoSidebar.style.width = savedWidth;
+                todoSidebar.style.width = getSavedTodoWidth();
             }
+            syncTodoToggleAria();
         });
     }
 
@@ -404,5 +422,5 @@ AppStorage.ready(() => {
 
     // Esposto per central-tabs.js: quando la colonna centrale collassa,
     // le due laterali devono ricalcolare subito le proprie larghezze.
-    window.AdjustLayout = { refresh: adjustSidebarWidths };
+    AdjustLayout.refresh = adjustSidebarWidths;
 });

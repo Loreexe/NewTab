@@ -1,0 +1,32 @@
+{
+  "weather_enabled": "false",
+  "chat_enabled": "false",
+  "spotify_enabled": "true",
+  "pomodoro_enabled": "false",
+  "countdown_enabled": "false",
+  "sysmonitor_enabled": "false",
+  "stocks_enabled": "false",
+  "converter_enabled": "false",
+  "widgets_activated_once": "false",
+
+  "central_tabs_enabled": "[\"calendar\",\"rss\",\"game\"]",
+  "central_tabs_iframes": "[]",
+  "active_central_tab": "calendar",
+
+  "calendar_current_view": "week",
+  "calendar_active_ids": "[\"local\"]",
+  "calendar_local_events": "[{\"id\":\"evt-design-review\",\"summary\":\"Revisione design\",\"description\":\"Revisione della nuova dashboard\",\"location\":\"Sala riunioni\",\"start\":{\"dateTime\":\"2026-03-10T09:30:00+01:00\"},\"end\":{\"dateTime\":\"2026-03-10T10:30:00+01:00\"}},{\"id\":\"evt-standup\",\"summary\":\"Standup settimanale\",\"start\":{\"dateTime\":\"2026-03-11T09:00:00+01:00\"},\"end\":{\"dateTime\":\"2026-03-11T09:30:00+01:00\"}},{\"id\":\"evt-release-fase-0\",\"summary\":\"Rilascio fase 0\",\"start\":{\"date\":\"2026-03-12\"},\"end\":{\"date\":\"2026-03-13\"}},{\"id\":\"evt-demo-v2\",\"summary\":\"Demo rewrite v2\",\"description\":\"Presentazione dei risultati della fase 0\",\"start\":{\"dateTime\":\"2026-03-13T15:00:00+01:00\"},\"end\":{\"dateTime\":\"2026-03-13T16:00:00+01:00\"}}]",
+
+  "todos": "[{\"id\":1773568800001,\"text\":\"Preparare fixture di test\",\"completed\":false},{\"id\":1773568800002,\"text\":\"Verificare screenshot baseline\",\"completed\":true},{\"id\":1773568800003,\"text\":\"Documentare il tooling dev\",\"completed\":false}]",
+  "countdowns": "[]",
+
+  "custom_links": "[{\"id\":\"apps\",\"title\":\"Applicazioni Generali\",\"links\":[{\"name\":\"YouTube\",\"url\":\"https://www.youtube.com\",\"icon\":\"images/youtube.svg\"},{\"name\":\"Gmail\",\"url\":\"https://mail.google.com\",\"icon\":\"images/gmail.svg\"},{\"name\":\"Amazon\",\"url\":\"https://www.amazon.it/\",\"icon\":\"images/Amazon.png\"}]}]",
+
+  "rss_feeds": "[{\"name\":\"ANSA\",\"url\":\"https://www.ansa.it/sito/ansait_rss.xml\"},{\"name\":\"Wired Italia\",\"url\":\"https://www.wired.it/feed/\"},{\"name\":\"Corriere della Sera\",\"url\":\"https://xml2.corriereobjects.it/rss/homepage.xml\"}]",
+  "selected_rss_feed_url": "https://www.ansa.it/sito/ansait_rss.xml",
+
+  "defaultSearchEngine": "google",
+  "activeEngine": "google",
+  "aiSearchEnabled": "true",
+  "dino_high_score": "0"
+}

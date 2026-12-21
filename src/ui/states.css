@@ -1,0 +1,334 @@
+/* ==========================================================================
+   states.css — Design system v2 (Fase 2): stati di sistema
+   --------------------------------------------------------------------------
+   Stati errore / cache / offline / loading coerenti con tokens.css e
+   components.css (Fase 1): caricare DOPO entrambi. Classi scope-limitate
+   .ui-*, solo var(--...) dai token, nessun colore hardcoded.
+
+   Regola trasversale (brief §2.4 e §4.5): ogni stato ha icona + testo
+   (+ azione di recupero quando utile). Il colore da solo non comunica
+   mai lo stato: la variante cambia tinta e colore di icona/testo, ma
+   il significato resta nel testo visibile.
+
+   Mapping varianti notice (brief §4.5): info = sincronizzazione in corso,
+   success = aggiornato, warning = dati in cache non aggiornati,
+   danger = errore. La tinta info usa color-mix sul token, come gia'
+   fa .ui-badge--info in components.css (nessun token info-soft esiste).
+   ========================================================================== */
+
+/* --- Focus ring (solo elementi interattivi .ui-* di questo file) ----------
+   .is-focus-visible simula :focus-visible (galleria/preview, test visivi),
+   come in components.css. I bottoni .ui-btn negli empty state sono gia'
+   coperti dal focus ring di components.css. */
+
+.ui-notice-action:focus-visible,
+.ui-notice-action.is-focus-visible,
+.ui-empty-state__action:focus-visible,
+.ui-empty-state__action.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Notice ------------------------------------------------------------------
+   Banner inline icona + testo (+ azione ghost a destra), altezza minima
+   --control-h, bordo --border-subtle in tutte le varianti: distinguono
+   tinta, colore di icona/testo e testo stesso. Icona attesa SVG 16px
+   (.ui-notice__icon) oppure .ui-spinner per lo stato "in corso". */
+
+.ui-notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-notice__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.ui-notice__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Info: sincronizzazione in corso (spinner come icona) */
+.ui-notice[hidden] {
+  display: none;
+}
+
+.ui-notice-info {
+  background: color-mix(in srgb, var(--color-info) 14%, transparent);
+  color: var(--color-info);
+}
+
+/* Success: aggiornato */
+.ui-notice-success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+/* Warning: dati in cache non aggiornati */
+.ui-notice-warning {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+/* Danger: errore (testo chiaro leggibile su fondo scuro, come i badge) */
+.ui-notice-danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+/* Azione ghost compatta dentro la notice (e dentro l'offline banner):
+   eredita il colore semantico dello stato, area minima --icon-btn-sm. */
+.ui-notice-action {
+  box-sizing: border-box;
+  flex: none;
+  appearance: none;
+  min-height: var(--icon-btn-sm);
+  padding: var(--space-1) var(--space-2);
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-notice-action:hover {
+  background: var(--surface-card-hover);
+}
+
+.ui-notice-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* --- Badge cache ---------------------------------------------------------------
+   Pillola ambrata "dati in cache": stessa grammatica di .ui-badge--warning,
+   classe autonoma riutilizzabile fuori dalle notice. Il testo (Lettera
+   "Dati in cache", orario se presente) dice lo stato, non il solo colore. */
+
+.ui-badge-cache {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-pill);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+/* --- Pallino di stato ------------------------------------------------------------
+   8px a tinta piena: va sempre affiancato a un'etichetta testuale visibile
+   (mai il solo pallino a comunicare lo stato). Default = neutro. */
+
+.ui-status-dot {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-circle);
+  background: var(--text-muted);
+}
+
+.ui-status-dot--success {
+  background: var(--color-success);
+}
+
+.ui-status-dot--warning {
+  background: var(--color-warning);
+}
+
+.ui-status-dot--danger {
+  background: var(--color-danger);
+}
+
+.ui-status-dot--info {
+  background: var(--color-info);
+}
+
+.ui-status-dot--accent {
+  background: var(--color-accent);
+}
+
+/* --- Spinner -----------------------------------------------------------------------
+   14px, anello --color-accent-soft con tratto superiore --color-accent.
+   Decorativo: aria-hidden nel markup, lo stato resta nel testo accanto
+   (es. "Sincronizzazione in corso…" nella notice info). */
+
+.ui-spinner {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-block;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  border: 2px solid var(--color-accent-soft);
+  border-top-color: var(--color-accent);
+  border-radius: var(--radius-circle);
+  animation: ui-spinner-rotate 0.8s linear infinite;
+}
+
+@keyframes ui-spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Skeleton ------------------------------------------------------------------------
+   Placeholder di caricamento su --surface-card con pulsazione di opacita'
+   (niente gradienti: nessun colore fuori dai token). Uso previsto:
+   class="ui-skeleton ui-skeleton-line" / "ui-skeleton ui-skeleton-block". */
+
+.ui-skeleton {
+  box-sizing: border-box;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  animation: ui-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.ui-skeleton-line {
+  width: 100%;
+  height: var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
+.ui-skeleton-block {
+  width: 100%;
+  height: calc(var(--space-8) * 3);
+  border-radius: var(--radius-lg);
+}
+
+@keyframes ui-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* --- Offline banner ------------------------------------------------------------------
+   Barra a tutta larghezza in warning soft: icona 16px + testo + eventuale
+   .ui-notice-action. Nessun radius: e' un bordo barra del pannello. */
+
+.ui-offline-banner {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-offline-banner__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.ui-offline-banner__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* --- Empty state -----------------------------------------------------------------------
+   Pannello centrato icona + titolo + testo + azione (brief §4.6/§5.4).
+   Icona 24px in --text-muted; la variante --error la porta in
+   --color-danger-text per il pannello di errore con azione Riprova.
+   L'azione e' in markup un .ui-btn di components.css con questa classe
+   in aggiunta (focus ring gia' coperto da components.css). */
+
+.ui-empty-state {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+}
+
+.ui-empty-state__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--space-6);
+  height: var(--space-6);
+  color: var(--text-muted);
+}
+
+.ui-empty-state--error .ui-empty-state__icon {
+  color: var(--color-danger-text);
+}
+
+.ui-empty-state__title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.ui-empty-state__text {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-empty-state__action {
+  margin-top: var(--space-2);
+}
+
+/* --- Movimento ridotto -------------------------------------------------------------------
+   Spinner e skeleton fermi: gli stati restano comunicati da testo/icona,
+   mai dal solo movimento (brief §3.6). */
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner,
+  .ui-skeleton {
+    animation: none;
+  }
+}

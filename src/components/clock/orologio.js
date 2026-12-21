@@ -1,3 +1,5 @@
+import { AppStorage } from '../../shared/storage.js';
+
 AppStorage.ready(() => {
     // Funzione per aggiornare l'orologio
     function updateClock() {

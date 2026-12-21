@@ -1,9 +1,13 @@
-// Controllo aggiornamenti: confronta la versione installata (manifest) con quella
-// presente su GitHub (manifest del branch main) e propone il download dello ZIP.
+import { AppStorage } from '../../shared/storage.js';
+import { AppNet } from '../../shared/net.js';
+
+// Controllo aggiornamenti v2: usa l'API GitHub Releases (versione + ZIP del tag)
+// con fallback al manifest del branch main quando il repository non ha ancora Release.
 AppStorage.ready(() => {
     const REPO_OWNER = 'Loreexe';
     const REPO_NAME = 'NewTab';
     const REPO_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}`;
+    const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
     const RAW_MANIFEST_URL = `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/main/src/manifest.json`;
     const ZIP_URL = `https://github.com/${REPO_OWNER}/${REPO_NAME}/archive/refs/heads/main.zip`;
     const ISSUES_URL = `${REPO_URL}/issues`;
@@ -11,6 +15,8 @@ AppStorage.ready(() => {
     const CACHE_KEY = 'version_check_cache';
     const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 ore
     const REQUEST_TIMEOUT_MS = 10000;
+    let currentDownloadUrl = ZIP_URL;
+    let currentDownloadLabel = 'Scarica ZIP (branch main)';
 
     // UI elements
     const currentVersionEl = document.getElementById('version-current');
@@ -71,9 +77,14 @@ AppStorage.ready(() => {
         return null;
     }
 
-    function writeCache(remoteVersion) {
+    function writeCache(info) {
         try {
-            AppStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), remoteVersion }));
+            AppStorage.setItem(CACHE_KEY, JSON.stringify({
+                ts: Date.now(),
+                remoteVersion: info.version,
+                downloadUrl: info.downloadUrl,
+                source: info.source
+            }));
         } catch (e) { /* ignore */ }
     }
 
@@ -96,6 +107,16 @@ AppStorage.ready(() => {
             }
             if (downloadBtn) downloadBtn.style.display = 'none';
             return;
+        }
+
+        if (opts.downloadUrl) {
+            currentDownloadUrl = opts.downloadUrl;
+        }
+        if (opts.downloadLabel) {
+            currentDownloadLabel = opts.downloadLabel;
+        }
+        if (downloadBtn) {
+            downloadBtn.textContent = currentDownloadLabel;
         }
 
         if (stale) {
@@ -132,22 +153,51 @@ AppStorage.ready(() => {
         checkBtn.textContent = isLoading ? 'Controllo in corso...' : 'Verifica ora';
     }
 
-    async function fetchRemoteVersion() {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    async function fetchReleaseInfo() {
         try {
-            const response = await fetch(RAW_MANIFEST_URL, { signal: controller.signal, cache: 'no-store' });
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
+            const response = await AppNet.fetchWithTimeout(RELEASES_API_URL, {
+                headers: { Accept: 'application/vnd.github+json' },
+                cache: 'no-store'
+            }, REQUEST_TIMEOUT_MS);
+            if (!response.ok) return null;
             const data = await response.json();
-            if (!data || typeof data.version !== 'string' || !data.version) {
-                throw new Error('Manifest remoto non valido');
-            }
-            return data.version;
-        } finally {
-            clearTimeout(timeoutId);
+            const tag = String(data.tag_name || data.name || '').replace(/^v/i, '').trim();
+            if (!tag) return null;
+            const zip = `https://github.com/${REPO_OWNER}/${REPO_NAME}/archive/refs/tags/${encodeURIComponent(data.tag_name || tag)}.zip`;
+            return {
+                version: tag,
+                downloadUrl: zip,
+                downloadLabel: 'Scarica ZIP (release)',
+                source: 'release'
+            };
+        } catch (err) {
+            if (err && err.name === 'AbortError') throw err;
+            return null;
         }
+    }
+
+    async function fetchManifestInfo() {
+        const response = await AppNet.fetchWithTimeout(RAW_MANIFEST_URL, { cache: 'no-store' }, REQUEST_TIMEOUT_MS);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        if (!data || typeof data.version !== 'string' || !data.version) {
+            throw new Error('Manifest remoto non valido');
+        }
+        return {
+            version: data.version,
+            downloadUrl: ZIP_URL,
+            downloadLabel: 'Scarica ZIP (branch main)',
+            source: 'manifest'
+        };
+    }
+
+    async function fetchRemoteInfo() {
+        // 1) Release/tag formali se esistono; 2) altrimenti manifest su main.
+        const release = await fetchReleaseInfo();
+        if (release) return release;
+        return fetchManifestInfo();
     }
 
     async function checkForUpdate(force) {
@@ -158,21 +208,34 @@ AppStorage.ready(() => {
         const isCacheFresh = cached && (Date.now() - cached.ts < CHECK_INTERVAL_MS);
 
         if (!force && isCacheFresh) {
-            renderState(localVersion, cached.remoteVersion, { checkedAt: cached.ts });
+            renderState(localVersion, cached.remoteVersion, {
+                checkedAt: cached.ts,
+                downloadUrl: cached.downloadUrl || ZIP_URL,
+                downloadLabel: cached.source === 'manifest'
+                    ? 'Scarica ZIP (branch main)'
+                    : 'Scarica ZIP (release)'
+            });
             return;
         }
 
         setLoading(true);
         try {
-            const remoteVersion = await fetchRemoteVersion();
-            writeCache(remoteVersion);
-            renderState(localVersion, remoteVersion, {});
+            const info = await fetchRemoteInfo();
+            writeCache(info);
+            renderState(localVersion, info.version, {
+                downloadUrl: info.downloadUrl,
+                downloadLabel: info.downloadLabel
+            });
         } catch (err) {
-            console.error('Errore nel controllo degli aggiornamenti:', err);
+            console.warn('Errore nel controllo degli aggiornamenti:', err);
             const reason = err.name === 'AbortError' ? 'timeout della richiesta' : err.message;
             if (cached) {
                 // Meglio un dato vecchio che una scheda vuota: lo etichettiamo per onestà.
-                renderState(localVersion, cached.remoteVersion, { stale: true, checkedAt: cached.ts });
+                renderState(localVersion, cached.remoteVersion, {
+                    stale: true,
+                    checkedAt: cached.ts,
+                    downloadUrl: cached.downloadUrl || ZIP_URL
+                });
                 if (statusDetailEl) {
                     statusDetailEl.textContent = `Controllo non riuscito (${reason}). Ultimo controllo riuscito ${formatAgo(cached.ts)}.`;
                 }
@@ -188,7 +251,7 @@ AppStorage.ready(() => {
         checkBtn.addEventListener('click', () => checkForUpdate(true));
     }
     if (downloadBtn) {
-        downloadBtn.addEventListener('click', () => openExternal(ZIP_URL));
+        downloadBtn.addEventListener('click', () => openExternal(currentDownloadUrl));
     }
     if (repoLinkBtn) {
         repoLinkBtn.addEventListener('click', () => openExternal(REPO_URL));

@@ -1,10 +1,17 @@
+import { AppStorage } from '../../shared/storage.js';
+import { DEFAULT_RSS_FEEDS } from '../../shared/defaults.js';
+import { AdjustLayout } from '../../shared/script.js';
+import { DinoGame } from './dino-game.js';
+import { fetchFeed, getRssCacheKey } from '../../core/providers/rss.js';
+
+export const CentralTabs = { refresh: () => {} };
+
 AppStorage.ready(() => {
     // Nota sicurezza: NON rimuoviamo X-Frame-Options / CSP via declarativeNetRequest.
     // Molti siti (Google, YouTube, GitHub) bloccano l'iframe per policy: è mostrato
     // un messaggio dedicato invece di aggirare le protezioni (pratica rifiutata dal Web Store).
 
     // 1. CONFIGURATION & STATE
-    const DEFAULT_RSS_FEEDS = window.DEFAULT_RSS_FEEDS || [];
 
     // DOM Elements
     const tabsBarWrapper = document.getElementById('central-tabs-bar-wrapper');
@@ -210,11 +217,11 @@ AppStorage.ready(() => {
         }
 
         // Manage DinoGame state on tab switch
-        if (window.DinoGame) {
+        if (DinoGame) {
             if (tabId === 'game') {
-                window.DinoGame.resume();
+                DinoGame.resume();
             } else {
-                window.DinoGame.pause();
+                DinoGame.pause();
             }
         }
     }
@@ -226,9 +233,7 @@ AppStorage.ready(() => {
     function applyColumnVisibility() {
         const collapsed = allTabs.length === 0;
         document.body.classList.toggle('central-column-collapsed', collapsed);
-        if (typeof window.AdjustLayout?.refresh === 'function') {
-            window.AdjustLayout.refresh();
-        }
+        AdjustLayout.refresh();
     }
 
     // Ricostruisce bar, pannelli e selezione a partire da AppStorage.
@@ -298,18 +303,18 @@ AppStorage.ready(() => {
         }
 
         // Avvia il Giochino solo se la tab è attiva: evita listener globali inutili.
-        if (window.DinoGame) {
+        if (DinoGame) {
             if (enabledDefaultTabs.includes('game')) {
                 if (!dinoInitialized) {
-                    window.DinoGame.init();
+                    DinoGame.init();
                     dinoInitialized = true;
                 }
             } else {
-                window.DinoGame.pause();
+                DinoGame.pause();
             }
         }
 
-        // Bootstrap RSS solo se la tab Notizie è attiva: evita fetch inutili verso rss2json.
+        // Bootstrap RSS solo se la tab Notizie è attiva: evita fetch inutili.
         if (enabledDefaultTabs.includes('rss')) {
             ensureRssReady();
         }
@@ -324,7 +329,7 @@ AppStorage.ready(() => {
     });
 
     // Espone il refresh per le Impostazioni (modifica feed/siti senza reload pagina).
-    window.CentralTabs = { refresh: () => refresh(true) };
+    CentralTabs.refresh = () => refresh(true);
 
     // 4. RSS FEED READER IMPLEMENTATION
     // Carica custom + default RSS feeds. Va riletta a ogni refresh perché le
@@ -400,16 +405,6 @@ AppStorage.ready(() => {
         }
     }
 
-    function getRssCacheKey(url) {
-        let hash = 0;
-        const str = String(url || '');
-        for (let i = 0; i < str.length; i++) {
-            hash = ((hash << 5) - hash) + str.charCodeAt(i);
-            hash |= 0;
-        }
-        return 'rss_cache_' + Math.abs(hash).toString(36);
-    }
-
     // Costruisce le card RSS. Il chiamante deve aver già svuotato il contenitore.
     function renderRssItems(items) {
         (items || []).forEach(item => {
@@ -479,17 +474,13 @@ AppStorage.ready(() => {
         });
     }
 
-    let rssAbortController = null;
+    let rssRequestId = 0;
 
     async function fetchRssFeed(feedUrl) {
-        if (rssAbortController) {
-            rssAbortController.abort();
-        }
-        const controller = new AbortController();
-        rssAbortController = controller;
+        const requestId = ++rssRequestId;
 
         if (!feedUrl) {
-            rssNewsList.textContent = "";
+            rssNewsList.textContent = '';
             const empty = document.createElement('div');
             empty.className = 'rss-empty';
             const s1 = document.createElement('span');
@@ -505,7 +496,7 @@ AppStorage.ready(() => {
 
         lastFetchedRssUrl = feedUrl;
 
-        rssNewsList.textContent = "";
+        rssNewsList.textContent = '';
         const loading = document.createElement('div');
         loading.className = 'rss-loading';
         const spinner = document.createElement('div');
@@ -517,36 +508,19 @@ AppStorage.ready(() => {
         rssNewsList.appendChild(loading);
 
         try {
-            // Use public CORS-enabled API to parse RSS feed into JSON (15s timeout)
-            const apiEndpoint = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`;
-            const timeoutId = setTimeout(() => controller.abort(), 15000);
-            const response = await fetch(apiEndpoint, { signal: controller.signal });
-            clearTimeout(timeoutId);
+            // Fetch diretto del feed + parser XML puro (niente rss2json).
+            const items = await fetchFeed(feedUrl);
 
-            if (rssAbortController !== controller) return;
+            if (requestId !== rssRequestId) return;
 
-            if (!response.ok) {
-                if (response.status === 429) throw new Error('Limite rss2json superato (429). Riprova tra un minuto.');
-                throw new Error(`HTTP Error ${response.status}`);
-            }
-
-            const data = await response.json();
-
-            if (rssAbortController !== controller) return;
-
-            if (data.status !== 'ok') {
-                throw new Error(data.message || 'Errore nel parsing del feed.');
-            }
-
-            // Cache ultimo feed riuscito per fallback offline
+            const normalizedItems = (Array.isArray(items) ? items : []).slice(0, 20);
             try {
-                AppStorage.setItem(getRssCacheKey(feedUrl), JSON.stringify({ ts: Date.now(), items: (data.items || []).slice(0, 20) }));
+                AppStorage.setItem(getRssCacheKey(feedUrl), JSON.stringify({ ts: Date.now(), items: normalizedItems }));
             } catch (e) { /* quota ignore */ }
 
             rssNewsList.textContent = '';
-            const items = data.items || [];
 
-            if (items.length === 0) {
+            if (normalizedItems.length === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'rss-empty';
                 empty.textContent = 'Nessuna notizia trovata in questo feed.';
@@ -554,14 +528,12 @@ AppStorage.ready(() => {
                 return;
             }
 
-            renderRssItems(items);
-
+            renderRssItems(normalizedItems);
         } catch (error) {
-            // Se è stata avviata una richiesta più recente, non toccare la UI
-            if (rssAbortController !== controller) return;
+            if (requestId !== rssRequestId) return;
 
-            console.error("RSS fetch error:", error);
-            rssNewsList.textContent = "";
+            console.warn('RSS fetch error:', error && error.message ? error.message : error);
+            rssNewsList.textContent = '';
 
             // Fallback: se esiste una cache recente, mostra gli ultimi item salvati.
             let cached = null;
@@ -572,10 +544,10 @@ AppStorage.ready(() => {
             const cachedItems = (cached && Array.isArray(cached.items)) ? cached.items : [];
             if (cachedItems.length > 0 && (Date.now() - cached.ts < 24 * 3600 * 1000)) {
                 const note = document.createElement('div');
-                note.className = 'rss-cache-note';
+                note.className = 'ui-notice ui-notice-warning rss-cache-note';
 
                 const line1 = document.createElement('span');
-                line1.textContent = '⚠️ Impossibile aggiornare il feed. Mostro gli ultimi dati salvati del '
+                line1.textContent = 'Impossibile aggiornare il feed. Mostro gli ultimi dati salvati del '
                     + new Date(cached.ts).toLocaleString('it-IT', {
                         day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
                     }) + '.';
@@ -585,8 +557,8 @@ AppStorage.ready(() => {
                 line2.textContent = error.name === 'AbortError' ? 'Timeout, riprova.' : String(error.message || error);
 
                 const retryBtn = document.createElement('button');
-                retryBtn.className = 'save-btn';
-                retryBtn.style.cssText = 'width:auto;font-size:11px;padding:6px 14px;';
+                retryBtn.type = 'button';
+                retryBtn.className = 'ui-notice-action';
                 retryBtn.textContent = 'Riprova';
                 retryBtn.addEventListener('click', () => fetchRssFeed(feedUrl));
 
@@ -599,15 +571,14 @@ AppStorage.ready(() => {
             }
 
             const errBox = document.createElement('div');
-            errBox.className = 'rss-error';
+            errBox.className = 'ui-notice ui-notice-danger rss-error';
             const e1 = document.createElement('span');
-            e1.textContent = '❌ Impossibile caricare il feed RSS.';
+            e1.textContent = 'Impossibile caricare il feed RSS.';
             const e2 = document.createElement('span');
-            e2.style.cssText = 'font-size:11px;color:rgba(255,255,255,0.4);';
             e2.textContent = error.name === 'AbortError' ? 'Timeout, riprova.' : String(error.message || error);
             const retryBtn = document.createElement('button');
-            retryBtn.className = 'save-btn';
-            retryBtn.style.cssText = 'margin-top:10px;width:auto;font-size:11px;padding:6px 14px;';
+            retryBtn.type = 'button';
+            retryBtn.className = 'ui-notice-action';
             retryBtn.textContent = 'Riprova';
             retryBtn.addEventListener('click', () => fetchRssFeed(feedUrl));
             errBox.appendChild(e1);

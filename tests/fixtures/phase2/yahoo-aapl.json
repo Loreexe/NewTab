@@ -1,0 +1,108 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "AAPL",
+          "exchangeName": "NMS",
+          "fullExchangeName": "NasdaqGS",
+          "instrumentType": "EQUITY",
+          "firstTradeDate": 345479400,
+          "regularMarketTime": 1773594000,
+          "hasPrePostMarketData": true,
+          "gmtoffset": -14400,
+          "timezone": "EDT",
+          "exchangeTimezoneName": "America/New_York",
+          "regularMarketPrice": 210.5,
+          "fiftyTwoWeekHigh": 260.1,
+          "fiftyTwoWeekLow": 169.21,
+          "regularMarketDayHigh": 211.2,
+          "regularMarketDayLow": 208.4,
+          "regularMarketVolume": 43210000,
+          "longName": "Apple Inc.",
+          "shortName": "Apple",
+          "chartPreviousClose": 205,
+          "previousClose": 205,
+          "scale": 3,
+          "priceHint": 2,
+          "dataGranularity": "1d",
+          "range": "1d",
+          "validRanges": [
+            "1d",
+            "5d",
+            "1mo",
+            "3mo",
+            "6mo",
+            "1y",
+            "2y",
+            "5y",
+            "10y",
+            "ytd",
+            "max"
+          ]
+        },
+        "timestamp": [
+          1773565200,
+          1773568800,
+          1773572400,
+          1773576000,
+          1773594000
+        ],
+        "indicators": {
+          "quote": [
+            {
+              "open": [
+                199.8,
+                201.5,
+                204.2,
+                207.9,
+                209.1
+              ],
+              "high": [
+                201.2,
+                203.4,
+                206.1,
+                209.5,
+                211.2
+              ],
+              "low": [
+                198.9,
+                200.8,
+                203.5,
+                207.2,
+                208.4
+              ],
+              "close": [
+                200,
+                202,
+                205,
+                208,
+                210.5
+              ],
+              "volume": [
+                38210000,
+                40150000,
+                42560000,
+                41230000,
+                43210000
+              ]
+            }
+          ],
+          "adjclose": [
+            {
+              "adjclose": [
+                200,
+                202,
+                205,
+                208,
+                210.5
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "error": null
+  }
+}
