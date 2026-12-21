@@ -1,0 +1,1265 @@
+/* ==========================================================================
+   agent.css — Design system v2 (Fasi 5/6): strato agente nella chat
+   --------------------------------------------------------------------------
+   CSS di produzione per toggle modalita', chip schede-contesto, righe
+   tool-call, card di conferma azione, toast undo, notice permessi e
+   action log (design-brief.md §6, checklist §7). Da caricare DOPO
+   ui/tokens.css, ui/components.css, ui/states.css e
+   components/chat/stilechat.css. Le bolle esistenti (.ai-chat-*) restano
+   di stilechat.css: qui si aggiungono solo gli elementi .agent-*, che
+   rendono le AZIONI dell'agente come card operative, mai come testo
+   dentro una bolla (§6).
+
+   Regole del file:
+   - Solo custom property dei token (tokens.css): nessun valore colore
+     letterale. Gli unici valori non-token sono lunghezze di layout
+     puntuali del brief (linea sinistra 3px, chip 24px, min-width primaria
+     96px, altezza massima dettagli 120px).
+   - Selettori solo a classi: gli id (#ai-chat-agent-toggle, #agent-chips,
+     #agent-confirm-host, #agent-permission-notice) sono hook DOM per il
+     JS nel contratto (docs/rewrite/agent-v2-contract.md), mai selettori.
+   - Breakpoint su CONTAINER: il contenitore chat (.agent-chat, nome
+     agent) dichiara le container query; le soglie 320/240px si applicano
+     alla larghezza reale della sezione chat (colonna ridimensionabile),
+     mai alla finestra (brief §2.5, §4.6).
+   - Stato attivo del toggle in accento soft con testo accento chiaro
+     (--color-accent-text / --color-accent-hover): mai fondo pieno con
+     testo bianco (2.59:1, non AA; brief §3.2).
+   - Focus ring unico (--focus-ring) via :focus-visible; la classe
+     .is-focus-visible simula :focus-visible per mockup e screenshot.
+   - prefers-reduced-motion: niente animazioni di entrata; spinner fermo
+     (gia' in states.css), lo stato resta comunicato da testo e icone.
+   ========================================================================== */
+
+/* --- Radice chat agente -----------------------------------------------------
+   Aggiungere la classe agent-chat a .ai-chat-container: la rende
+   contenitore per le query e ancora di posizionamento del toast undo.
+   container-type inline-size contiene solo l'asse larghezza: l'altezza
+   da flex di stilechat.css resta invariata. */
+
+.agent-chat {
+  position: relative;
+  container-type: inline-size;
+  container-name: agent;
+}
+
+.agent-chat [hidden] {
+  display: none !important;
+}
+
+/* --- Toggle modalita' Chat | Agente -----------------------------------------
+   Segmented compatto con bottoni role="radio" (stesso pattern del
+   view-switch del Calendario): aria-checked sincronizzato dal JS.
+   Supportata anche la variante con veri input radio nascosti dentro
+   label .agent-mode-switch__option (attivo via :has(:checked)). */
+
+.agent-mode-switch {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-self: flex-start;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-input);
+}
+
+.agent-mode-switch__option {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--icon-btn-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.agent-mode-switch__option:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+/* Attivo: accento soft + testo accento chiaro su fondo scuro (AA).
+   In hover il testo sale a --color-accent-hover, mai bianco su pieno. */
+.agent-mode-switch__option[aria-checked="true"],
+.agent-mode-switch__option.is-active,
+.agent-mode-switch__option:has(> .agent-mode-switch__input:checked) {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.agent-mode-switch__option[aria-checked="true"]:hover,
+.agent-mode-switch__option.is-active:hover,
+.agent-mode-switch__option:has(> .agent-mode-switch__input:checked):hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.agent-mode-switch__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.agent-mode-switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.agent-mode-switch__option:focus-visible,
+.agent-mode-switch__option.is-focus-visible,
+.agent-mode-switch__option:has(> .agent-mode-switch__input:focus-visible),
+.agent-mode-switch__option:has(> .agent-mode-switch__input.is-focus-visible) {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.agent-mode-switch__option:disabled,
+.agent-mode-switch__option[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* --- Chip schede come contesto ----------------------------------------------
+   Riga sopra l'area input, scroll orizzontale: una sola riga, mai a capo
+   (ruberebbe spazio ai messaggi). Visibile solo in modalita' Agente e
+   solo con almeno una scheda allegata: il JS la tiene [hidden] altrimenti
+   (guardia .agent-chat [hidden] qui sopra). */
+
+.agent-chips {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--icon-btn-sm);
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.agent-chips::-webkit-scrollbar {
+  height: var(--scrollbar-w);
+}
+
+.agent-chips::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--scrollbar-thumb);
+}
+
+.agent-chips::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.agent-chips::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.agent-chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  scroll-snap-align: start;
+  height: var(--icon-btn-sm);
+  max-width: 100%;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.agent-chip:hover {
+  background: var(--surface-card-hover);
+}
+
+.agent-chip__dot {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-circle);
+  background: var(--color-accent);
+}
+
+.agent-chip__favicon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  border-radius: var(--radius-xs);
+  object-fit: contain;
+}
+
+.agent-chip__title {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: var(--chat-chip-max-w);
+  overflow: hidden;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* La x rimuove solo il contesto, non chiude la scheda: target 24px con
+   aria-label "Rimuovi <titolo>" obbligatoria nel markup. */
+.agent-chip__remove {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.agent-chip__remove svg {
+  display: block;
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+.agent-chip__remove:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+.agent-chip__remove:focus-visible,
+.agent-chip__remove.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Notice permessi mancanti -------------------------------------------------
+   Composizione canonica: .ui-notice .ui-notice-warning
+   .agent-permission-notice (states.css da' tinta e struttura). Qui solo
+   corpo titolo+testo leggibili e aggancio dell'azione. */
+
+.agent-permission-notice {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.agent-permission-notice__body {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.agent-permission-notice__title {
+  color: var(--text-primary);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.agent-permission-notice__text {
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.agent-permission-notice__action:focus-visible,
+.agent-permission-notice__action.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Stato "sto pensando / sto agendo" ----------------------------------------
+   Riga autonoma nel flusso messaggi (mai una bolla): sostituisce i tre
+   pallini del typing indicator in modalita' agente, che da soli non
+   distinguono il pensare dall'agire (§6.3). Lo spinner (.ui-spinner di
+   states.css) e' decorativo: lo stato resta nel testo. */
+
+.agent-status {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  animation: agent-enter var(--duration-base) var(--ease-enter);
+}
+
+.agent-status__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* --- Riga tool-call -------------------------------------------------------------
+   Card operativa a piena larghezza, bordo sinistro 3px per stato:
+   in esecuzione info, completato success, errore danger, annullato
+   neutro (testo attenuato, mai abbassato sotto il pavimento AA).
+   Il testo di stato (.agent-tool-card__status) e' sempre presente nel
+   markup: icona e colore da soli non comunicano mai lo stato. */
+
+.agent-tool-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--color-info);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  animation: agent-enter var(--duration-base) var(--ease-enter);
+}
+
+.agent-tool-card.is-done {
+  border-left-color: var(--color-success);
+}
+
+.agent-tool-card.is-error {
+  border-left-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.agent-tool-card.is-cancelled {
+  border-left-color: var(--text-muted);
+  color: var(--text-muted);
+}
+
+.agent-tool-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.agent-tool-card__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  margin-top: var(--space-1);
+  color: var(--color-info);
+}
+
+.agent-tool-card__icon svg {
+  display: block;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+.agent-tool-card.is-running .agent-tool-card__icon .ui-spinner {
+  border-top-color: var(--color-info);
+}
+
+.agent-tool-card.is-done .agent-tool-card__icon {
+  color: var(--color-success);
+}
+
+.agent-tool-card.is-error .agent-tool-card__icon {
+  color: var(--color-danger-text);
+}
+
+.agent-tool-card.is-cancelled .agent-tool-card__icon {
+  color: var(--text-muted);
+}
+
+.agent-tool-card__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.agent-tool-card__name {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.agent-tool-card__summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.agent-tool-card__status {
+  flex: none;
+  color: var(--color-info);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.agent-tool-card.is-done .agent-tool-card__status {
+  color: var(--color-success);
+}
+
+.agent-tool-card.is-error .agent-tool-card__status {
+  color: var(--color-danger-text);
+}
+
+.agent-tool-card.is-cancelled .agent-tool-card__status {
+  color: var(--text-muted);
+}
+
+.agent-tool-card.is-cancelled .agent-tool-card__name,
+.agent-tool-card.is-cancelled .agent-tool-card__summary {
+  color: var(--text-muted);
+}
+
+.agent-tool-card__error {
+  margin: var(--space-1) 0 0;
+  color: var(--color-danger-text);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+/* Dettagli collassati: summary nativo (tastiera gratis), corpo mono con
+   scroll interno, valori lunghi a capo intero dentro la card. */
+.agent-tool-card__details {
+  margin-top: var(--space-2);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.agent-tool-card__details > summary {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.agent-tool-card__details > summary:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+.agent-tool-card__details > summary::marker {
+  color: var(--text-muted);
+}
+
+.agent-tool-card__details > summary:focus-visible,
+.agent-tool-card__details > summary.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.agent-tool-card__details-body {
+  box-sizing: border-box;
+  max-height: 120px;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-input);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.agent-tool-card__details-body::-webkit-scrollbar {
+  width: var(--scrollbar-w);
+  height: var(--scrollbar-w);
+}
+
+.agent-tool-card__details-body::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--scrollbar-thumb);
+}
+
+.agent-tool-card__details-body::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.agent-tool-card__details-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Azioni di stato: Riprova / Modifica richiesta in errore, Interrompi
+   solo se il motore supporta la cancellazione. Markup canonico: bottoni
+   .ui-btn (components.css) + questa classe per la taglia compatta. */
+.agent-tool-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.agent-tool-card__action {
+  min-height: var(--icon-btn-sm);
+  padding-inline: var(--space-3);
+  font-size: var(--text-small);
+}
+
+.agent-tool-card__action:focus-visible,
+.agent-tool-card__action.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@keyframes agent-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Host conferma --------------------------------------------------------------
+   Slot nel flusso dei messaggi in cui il JS inserisce la card pendente.
+   Vuoto = invisibile; con una card mostra una sola colonna a piena
+   larghezza (la sezione chat e' stretta per natura). */
+
+.agent-confirm-host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+}
+
+.agent-confirm-host:empty {
+  display: none;
+}
+
+/* --- Card di conferma azione (componente di fiducia) ----------------------------
+   Superficie solida con ombra xl: e' l'unica barriera prima che
+   un'azione agente tocchi dati utente (§6.4). La variante distruttiva
+   usa il bordo warning. Bottoni: .ui-btn di components.css con le
+   classi __cancel / __primary di questo file (Annulla ghost a sinistra,
+   primario con verbo specifico a destra; danger pieno se distruttiva,
+   accento con testo scuro altrimenti). */
+
+.agent-confirm-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel-solid);
+  box-shadow: var(--shadow-xl);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  animation: agent-enter var(--duration-base) var(--ease-enter);
+}
+
+.agent-confirm-card--destructive {
+  border-color: var(--color-warning);
+}
+
+.agent-confirm-card__header {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.agent-confirm-card__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin-top: var(--space-1);
+  color: var(--color-accent-text);
+}
+
+.agent-confirm-card--destructive .agent-confirm-card__icon {
+  color: var(--color-warning);
+}
+
+.agent-confirm-card__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Il titolo riceve il focus iniziale (tabindex="-1", impostato dal JS
+   alla creazione): mai un bottone distruttivo come primo focus. */
+.agent-confirm-card__title {
+  margin: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.agent-confirm-card__title:focus,
+.agent-confirm-card__title.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.agent-confirm-card__action-name {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.agent-confirm-card__target {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+/* Corpo prima/dopo: due colonne >=320px di contenitore, una sola sotto
+   (separazione con bordo divisivo sul blocco Dopo). */
+.agent-confirm-card__diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.agent-confirm-card__diff-block {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+}
+
+.agent-confirm-card__diff-label {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+}
+
+.agent-confirm-card__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.agent-confirm-card__field {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.agent-confirm-card__field-name {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.agent-confirm-card__field-value {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+/* Solo le righe cambiate portano lo sfondo accento soft. */
+.agent-confirm-card__field.is-changed {
+  background: var(--color-accent-soft);
+}
+
+.agent-confirm-card__diff-block--after .agent-confirm-card__field.is-changed
+  .agent-confirm-card__field-value {
+  color: var(--text-primary);
+}
+
+.agent-confirm-card--destructive
+  .agent-confirm-card__diff-block--after
+  .agent-confirm-card__field.is-changed {
+  background: var(--color-danger-soft);
+}
+
+/* Testo rimosso in modifica testuale: barrato, mai cancellato dal DOM
+   (il Prima resta confrontabile). */
+.agent-confirm-card__field-value.is-removed {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.agent-confirm-card__diff-note {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+}
+
+/* Forma ridotta quando il motore fornisce solo un sommario (nessun diff
+   per campo): la card non inventa un diff che non ha (§6.4). */
+.agent-confirm-card__summary {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+/* Riga di rischio esplicita per delete/sovrascrittura. */
+.agent-confirm-card__risk {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+}
+
+.agent-confirm-card__risk-icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  margin-top: var(--space-1);
+}
+
+/* Azioni: Annulla a sinistra (DOM e tab prima del primario, cosi' Invio
+   distratto non conferma mai), primario a destra con verbo specifico. */
+.agent-confirm-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.agent-confirm-card__cancel {
+  margin-right: auto;
+}
+
+.agent-confirm-card__primary {
+  min-width: 96px;
+  min-height: var(--control-h-lg);
+}
+
+/* Stato risolto / annullato / superato: la card resta nel flusso come
+   prova storica, bottoni disabilitati (.ui-btn gia' li attenua) e testi
+   in --text-muted. Mai rimossa in silenzio, mai di nuovo interattiva. */
+.agent-confirm-card.is-resolved .agent-confirm-card__title,
+.agent-confirm-card.is-cancelled .agent-confirm-card__title,
+.agent-confirm-card.is-superseded .agent-confirm-card__title,
+.agent-confirm-card.is-resolved .agent-confirm-card__action-name,
+.agent-confirm-card.is-cancelled .agent-confirm-card__action-name,
+.agent-confirm-card.is-superseded .agent-confirm-card__action-name,
+.agent-confirm-card.is-resolved .agent-confirm-card__icon,
+.agent-confirm-card.is-cancelled .agent-confirm-card__icon,
+.agent-confirm-card.is-superseded .agent-confirm-card__icon {
+  color: var(--text-muted);
+}
+
+.agent-confirm-card.is-resolved .agent-confirm-card__field-value,
+.agent-confirm-card.is-cancelled .agent-confirm-card__field-value,
+.agent-confirm-card.is-superseded .agent-confirm-card__field-value {
+  color: var(--text-muted);
+}
+
+.agent-confirm-card.is-resolved .agent-confirm-card__field.is-changed,
+.agent-confirm-card.is-cancelled .agent-confirm-card__field.is-changed,
+.agent-confirm-card.is-superseded .agent-confirm-card__field.is-changed {
+  background: var(--surface-card);
+}
+
+.agent-confirm-card__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+}
+
+.agent-confirm-card__status-icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
+/* --- Toast undo ancorato alla chat ---------------------------------------------
+   Alternativa ancorata alla sezione chat del toast globale .ui-toast
+   (components.css + ui/toast.js, centrato sul viewport): qui il toast
+   vive in fondo a .agent-chat, pillola su superficie solida con azione
+   Annulla (undo) e chiusura. Durata e pausa su hover/focus sono del JS
+   (contratto §7); una sola istanza alla volta. */
+
+.agent-toast {
+  box-sizing: border-box;
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: auto;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-panel-solid);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-tight);
+  animation: agent-toast-enter var(--duration-base) var(--ease-enter);
+}
+
+.agent-toast--static {
+  position: static;
+}
+
+.agent-toast__icon {
+  box-sizing: border-box;
+  flex: none;
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--color-success);
+}
+
+.agent-toast__message {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agent-toast__action {
+  box-sizing: border-box;
+  flex: none;
+  appearance: none;
+  min-height: var(--icon-btn-sm);
+  padding: var(--space-1) var(--space-2);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.agent-toast__action:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.agent-toast__close {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-btn-sm);
+  height: var(--icon-btn-sm);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.agent-toast__close svg {
+  display: block;
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+.agent-toast__close:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+.agent-toast__action:focus-visible,
+.agent-toast__action.is-focus-visible,
+.agent-toast__close:focus-visible,
+.agent-toast__close.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@keyframes agent-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Action log (opzionale) -------------------------------------------------------
+   Pannello compatto di cronologia azioni: una riga per transizione di
+   stato, ora mono in tabular-nums, pallino di esito mai unico portatore
+   di significato (accanto c'e' sempre il testo di stato). */
+
+.agent-log {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.agent-log__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.agent-log__title {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+}
+
+.agent-log__count {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: var(--tabular-nums);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.agent-log__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-log__row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--icon-btn-sm);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.agent-log__row:last-child {
+  border-bottom: 0;
+}
+
+.agent-log__time {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-variant-numeric: var(--tabular-nums);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.agent-log__dot {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-block;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-circle);
+  background: var(--text-muted);
+}
+
+.agent-log__dot--success {
+  background: var(--color-success);
+}
+
+.agent-log__dot--danger {
+  background: var(--color-danger);
+}
+
+.agent-log__dot--info {
+  background: var(--color-info);
+}
+
+.agent-log__dot--warning {
+  background: var(--color-warning);
+}
+
+.agent-log__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.agent-log__status {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.agent-log__status--success {
+  color: var(--color-success);
+}
+
+.agent-log__status--danger {
+  color: var(--color-danger-text);
+}
+
+.agent-log__status--info {
+  color: var(--color-info);
+}
+
+.agent-log__empty {
+  margin: 0;
+  padding: var(--space-2) 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+}
+
+/* --- Container stretto: 320px e sotto ---------------------------------------------
+   Diff prima/dopo in colonna singola (Prima sopra, Dopo sotto, separati
+   da bordo divisivo). A 320px esatti restano due colonne. */
+
+@container agent (max-width: 319px) {
+  .agent-confirm-card__diff {
+    grid-template-columns: 1fr;
+  }
+
+  .agent-confirm-card__diff-block--after {
+    border-top: 1px solid var(--border-subtle);
+  }
+}
+
+/* --- Container molto stretto: 240px e sotto -----------------------------------------
+   Chip ridotte (pallino + prime lettere del titolo, niente favicon),
+   toggle a piena larghezza, azioni card conferma impilate (primario
+   sopra, Annulla sotto: l'ordine di tab resta Annulla prima), header
+   tool-call a capo. Target mai sotto 24px (rimozione chip) / 28px. */
+
+@container agent (max-width: 239px) {
+  .agent-mode-switch {
+    width: 100%;
+  }
+
+  .agent-mode-switch__option {
+    flex: 1 1 0;
+  }
+
+  .agent-chip__title {
+    max-width: 8ch;
+  }
+
+  .agent-chip__favicon {
+    display: none;
+  }
+
+  .agent-tool-card__header {
+    flex-wrap: wrap;
+  }
+
+  .agent-tool-card__status {
+    margin-left: auto;
+  }
+
+  .agent-confirm-card {
+    padding: var(--space-3);
+  }
+
+  .agent-confirm-card__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .agent-confirm-card__cancel {
+    margin-right: 0;
+  }
+
+  .agent-confirm-card__actions .ui-btn {
+    width: 100%;
+  }
+
+  .agent-log__row {
+    flex-wrap: wrap;
+  }
+
+  .agent-log__status {
+    margin-left: auto;
+  }
+
+  .agent-toast {
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: var(--space-2);
+  }
+}
+
+/* --- Movimento ridotto -------------------------------------------------------------
+   Niente animazioni di entrata ne' traslazioni: gli stati restano
+   comunicati da testo, icone e attributi ARIA (brief §3.6). Lo spinner
+   e' gia' fermo da states.css; la classe qui copre il caso in cui
+   .ui-spinner vivesse dentro una card agente. */
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-status,
+  .agent-tool-card,
+  .agent-confirm-card,
+  .agent-toast {
+    animation: none;
+  }
+
+  .agent-mode-switch__option,
+  .agent-chip,
+  .agent-chip__remove,
+  .agent-tool-card__details > summary,
+  .agent-toast__action,
+  .agent-toast__close {
+    transition: none;
+  }
+
+  .agent-tool-card .ui-spinner {
+    animation: none;
+  }
+}

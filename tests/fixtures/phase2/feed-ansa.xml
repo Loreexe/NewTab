@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>ANSA</title>
+    <link>https://www.ansa.it/</link>
+    <description>Feed RSS 2.0 di prova con notizie ANSA fittizie.</description>
+    <language>it</language>
+    <lastBuildDate>Mon, 21 Dec 2026 10:30:00 GMT</lastBuildDate>
+    <item>
+      <title>Palermo &amp; provincia: le notizie del giorno</title>
+      <link>https://www.ansa.it/notizie/1</link>
+      <pubDate>Mon, 21 Dec 2026 09:30:00 GMT</pubDate>
+      <description>Cronaca locale di prova per il primo item.</description>
+      <guid isPermaLink="false">ansa-notizia-1</guid>
+    </item>
+    <item>
+      <title>Economia, mercati e imprese: aggiornamento</title>
+      <link>https://www.ansa.it/notizie/2</link>
+      <pubDate>Mon, 21 Dec 2026 10:00:00 GMT</pubDate>
+      <description>Mercati &amp; imprese: secondo item di prova.</description>
+      <guid isPermaLink="false">ansa-notizia-2</guid>
+    </item>
+    <item>
+      <title>Sport: risultati e classifiche</title>
+      <link><![CDATA[https://www.ansa.it/notizie/3]]></link>
+      <pubDate>Mon, 21 Dec 2026 10:30:00 GMT</pubDate>
+      <description>Sport in breve: terzo item con link in CDATA.</description>
+      <guid isPermaLink="false">ansa-notizia-3</guid>
+    </item>
+  </channel>
+</rss>

@@ -1,18 +1,20 @@
 {
     "manifest_version": 3,
     "name": "Custom New Tab",
-    "version": "1.2.2",
+    "version": "2.0.0",
     "description": "Personalizza la nuova scheda del tuo browser",
     "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxWQb24ZHZhITaqs+CBXFRHKlGIA23/7NTNqJ6bRqYLHnXtUnXJCIqGIHMmC/1cEuMP6+VusPAHBT4FNL8auca8NQT23XLF/99FMqiljwhl2SKYTNJYEMF/lmONZZyBDxl+Ozi2VsT6pMu86kTmbmQOmqhyacWdyZYdqCW3EY4g9IQ/FsIessCr3b1Qkd50YA0iprBQS/iX+phcsda4352WRPg8i0YupZvdgTrsNygjxbOf+1EjQw9VBKj/jef93ylgn/8JBnN2yL7lyPNZR/K8dCBMxbOCbvNVRIkZLI8ccPjMUyV+k08PntPHpA8+XH6ghYhFz7jS18Yot7bMQn0wIDAQAB",
 
     "permissions": [
     "identity",
     "storage",
+    "alarms",
     "system.cpu",
     "system.memory"
   ],
   "host_permissions": [
     "https://raw.githubusercontent.com/*",
+    "https://api.github.com/*",
     "http://localhost/*",
     "http://127.0.0.1/*",
     "https://api.openai.com/*",
@@ -27,7 +29,14 @@
     "https://api.openweathermap.org/*",
     "https://www.googleapis.com/*",
     "https://oauth2.googleapis.com/*",
-    "https://api.rss2json.com/*"
+    "https://www.ansa.it/*",
+    "https://www.wired.it/*",
+    "https://xml2.corriereobjects.it/*"
+  ],
+
+  "optional_permissions": [
+    "tabs",
+    "scripting"
   ],
 
   "optional_host_permissions": [
@@ -41,6 +50,11 @@
 
   "chrome_url_overrides": {
     "newtab": "index.html"
+  },
+
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
   },
 
   "action": {

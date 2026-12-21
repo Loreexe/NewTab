@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario v2 — mockup statico (Fase 3)</title>
+<link rel="stylesheet" href="../../src/ui/tokens.css">
+<link rel="stylesheet" href="../../src/ui/components.css">
+<link rel="stylesheet" href="../../src/ui/states.css">
+<link rel="stylesheet" href="../../src/components/calendar/stilecalendario-v2.css">
+<style>
+  /* Layout della sola pagina mockup: impila le sezioni per catture Playwright.
+     Nessuno stile applicativo vive qui (tutto il resto sta nei quattro fogli). */
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+  }
+  .mock-page {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+  .mock-section {
+    margin-bottom: var(--space-8);
+  }
+  .mock-title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-title);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+  }
+  .mock-desc {
+    margin: 0 0 var(--space-3);
+    max-width: 74ch;
+    color: var(--text-secondary);
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-normal);
+  }
+  .mock-stage {
+    display: flex;
+    justify-content: center;
+    margin-bottom: var(--space-4);
+  }
+  .mock-frame {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+  }
+  .mock-w480 { width: min(480px, 100%); }
+  .mock-w320 { width: min(320px, 100%); }
+  .mock-w200 { width: min(200px, 100%); }
+  .mock-wide { width: min(880px, 100%); }
+  .mock-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .mock-tooltip-stage {
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+  }
+  .mock-dialog-stage {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+  }
+</style>
+</head>
+<body>
+<main class="mock-page">
+
+  <!-- ============================================================ 1 Header -->
+  <section class="mock-section">
+    <h2 class="mock-title">1 — Header responsive (contenitore)</h2>
+    <p class="mock-desc">Da 640px: una riga sola. 320–639px (qui 480px): due righe — frecce, Oggi e titolo sopra; menu Calendari, segmented e "+" sotto — perché a 480px i controlli con target da 32px più il titolo misurano circa 500px e in una riga si sovrapporrebbero (misura fatta sul rendering). 200–319px: titolo a piena larghezza, segmented compatto, menu a sola icona. Le larghezze sono del contenitore calendario, non della finestra.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480" style="height: 350px">
+        <div id="calendar-app-container" class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" id="calendar-prev-btn" class="cal-icon-btn cal-icon-btn--prev is-focus-visible" aria-label="Periodo precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" id="calendar-today-btn" class="cal-today-btn">Oggi</button>
+              <button type="button" id="calendar-next-btn" class="cal-icon-btn cal-icon-btn--next" aria-label="Periodo successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" id="calendar-toggle-dropdown" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="true">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                <div id="calendar-dropdown-list" class="cal-dropdown-menu ui-scrollable">
+                  <label class="ui-checkbox cal-dropdown-item">
+                    <input type="checkbox" class="ui-checkbox__input" checked>
+                    <span class="ui-checkbox__box" aria-hidden="true"></span>
+                    <span class="cal-dropdown-item__text">Calendario Personale</span>
+                  </label>
+                  <label class="ui-checkbox cal-dropdown-item">
+                    <input type="checkbox" class="ui-checkbox__input" checked>
+                    <span class="ui-checkbox__box" aria-hidden="true"></span>
+                    <span class="cal-dropdown-item__text">Lavoro</span>
+                  </label>
+                  <label class="ui-checkbox cal-dropdown-item">
+                    <input type="checkbox" class="ui-checkbox__input">
+                    <span class="ui-checkbox__box" aria-hidden="true"></span>
+                    <span class="cal-dropdown-item__text">Festività</span>
+                  </label>
+                  <div class="cal-dropdown-divider" aria-hidden="true"></div>
+                  <button type="button" class="cal-dropdown-action">Gestisci calendari</button>
+                  <button type="button" class="cal-dropdown-action cal-dropdown-action--disconnect">Disconnetti Google</button>
+                </div>
+              </div>
+            </div>
+            <h2 id="calendar-title" class="cal-title">23 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="week">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn active" data-view="week" role="radio" aria-checked="true">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" id="calendar-add-btn" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w320">
+        <div class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Periodo precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Periodo successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false" aria-label="Calendari">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">21 – 27 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="week">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn active" data-view="week" role="radio" aria-checked="true">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w200">
+        <div class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Periodo precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Periodo successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false" aria-label="Calendari">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">Dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="month">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn" data-view="week" role="radio" aria-checked="false">Settimana</button>
+              <button type="button" class="view-btn active" data-view="month" role="radio" aria-checked="true">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 2 Settimana -->
+  <section class="mock-section">
+    <h2 class="mock-title">2 — Vista settimana</h2>
+    <p class="mock-desc">Intestazioni e riga tutto-il-giorno sticky; evento multi-giorno continuo lun–mer; giovedì con due chip e contatore "+1 altro"; lunedì con eventi sovrapposti affiancati (50% + 50%); martedì evento corto in una riga; linea ora su oggi (mercoledì, ore 09:40, pallino --color-now) e anello di focus simulato su un evento.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-wide" style="height: 980px">
+        <div class="calendar-app">
+          <div id="calendar-sync-banner" class="ui-notice ui-notice-success calendar-sync-banner" role="status">
+            <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6"/></svg>
+            <span class="ui-notice__text">Aggiornato</span>
+          </div>
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Periodo precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Periodo successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">21 – 27 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="week">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn active" data-view="week" role="radio" aria-checked="true">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div id="calendar-view-container" class="calendar-view">
+            <div class="cal-week">
+              <div class="cal-scroll ui-scrollable">
+                <div class="cal-scroll-inner">
+
+                  <div class="cal-day-header">
+                    <div class="cal-head-gutter" aria-hidden="true"></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Lun</span><span class="cal-day-num">21</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Mar</span><span class="cal-day-num">22</span></div>
+                    <div class="cal-day-head is-today"><span class="cal-day-name">Mer</span><span class="cal-day-num">23</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Gio</span><span class="cal-day-num">24</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Ven</span><span class="cal-day-num">25</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Sab</span><span class="cal-day-num">26</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Dom</span><span class="cal-day-num">27</span></div>
+                  </div>
+
+                  <div class="cal-allday-row">
+                    <div class="cal-allday-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sr-only">Tutto il giorno</span></div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day cal-event--multi cal-event--multi-start" style="--event-color: var(--color-accent)" aria-label="Kickoff progetto, evento di più giorni">
+                        <span class="cal-event__title">Kickoff progetto</span>
+                      </button>
+                    </div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day cal-event--multi cal-event--multi-middle" style="--event-color: var(--color-accent)" aria-label="Kickoff progetto, evento di più giorni">
+                        <span class="cal-event__title">Kickoff progetto</span>
+                      </button>
+                    </div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day cal-event--multi cal-event--multi-end" style="--event-color: var(--color-accent)" aria-label="Kickoff progetto, evento di più giorni">
+                        <span class="cal-event__title">Kickoff progetto</span>
+                      </button>
+                    </div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day" style="--event-color: var(--color-warning)" aria-label="Ferie">
+                        <span class="cal-event__title">Ferie</span>
+                      </button>
+                      <button type="button" class="cal-event cal-event--all-day" style="--event-color: var(--color-danger-text)" aria-label="Compleanno di Sara">
+                        <span class="cal-event__title">Compleanno di Sara</span>
+                      </button>
+                      <button type="button" class="cal-allday-more" aria-label="Mostra altri 1 eventi tutto il giorno">+1 altro</button>
+                    </div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day" style="--event-color: var(--color-info)" aria-label="Permesso">
+                        <span class="cal-event__title">Permesso</span>
+                      </button>
+                    </div>
+                    <div class="cal-allday-cell"></div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day" style="--event-color: var(--color-success)" aria-label="Pranzo in famiglia">
+                        <span class="cal-event__title">Pranzo in famiglia</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="cal-time-grid">
+                    <div class="cal-time-gutter" aria-hidden="true">
+                      <div class="cal-hour-row">00:00</div>
+                      <div class="cal-hour-row">01:00</div>
+                      <div class="cal-hour-row">02:00</div>
+                      <div class="cal-hour-row">03:00</div>
+                      <div class="cal-hour-row">04:00</div>
+                      <div class="cal-hour-row">05:00</div>
+                      <div class="cal-hour-row">06:00</div>
+                      <div class="cal-hour-row">07:00</div>
+                      <div class="cal-hour-row">08:00</div>
+                      <div class="cal-hour-row">09:00</div>
+                      <div class="cal-hour-row">10:00</div>
+                      <div class="cal-hour-row">11:00</div>
+                      <div class="cal-hour-row">12:00</div>
+                      <div class="cal-hour-row">13:00</div>
+                      <div class="cal-hour-row">14:00</div>
+                      <div class="cal-hour-row">15:00</div>
+                      <div class="cal-hour-row">16:00</div>
+                      <div class="cal-hour-row">17:00</div>
+                      <div class="cal-hour-row">18:00</div>
+                      <div class="cal-hour-row">19:00</div>
+                      <div class="cal-hour-row">20:00</div>
+                      <div class="cal-hour-row">21:00</div>
+                      <div class="cal-hour-row">22:00</div>
+                      <div class="cal-hour-row">23:00</div>
+                    </div>
+
+                    <div class="cal-day-col">
+                      <button type="button" class="cal-event" style="--event-color: var(--color-info); --event-top: 37.5%; --event-height: 6.25%; --event-left: 0%; --event-width: 50%" aria-label="Standup team, dalle 09:00 alle 10:30, Calendario Personale">
+                        <span class="cal-event__title">Standup team</span>
+                        <span class="cal-event__time">09:00–10:30</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-warning); --event-top: 39.58%; --event-height: 6.25%; --event-left: 50%; --event-width: 50%" aria-label="Revisione design, dalle 09:30 alle 11:00, Lavoro">
+                        <span class="cal-event__title">Revisione design</span>
+                        <span class="cal-event__time">09:30–11:00</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-success); --event-top: 75%; --event-height: 4.17%; --event-left: 0%; --event-width: 100%" aria-label="Palestra, dalle 18:00 alle 19:00, Personale">
+                        <span class="cal-event__title">Palestra</span>
+                        <span class="cal-event__time">18:00–19:00</span>
+                      </button>
+                    </div>
+
+                    <div class="cal-day-col">
+                      <button type="button" class="cal-event cal-event--short" style="--event-color: var(--color-today); --event-top: 33.33%; --event-height: 1.39%; --event-left: 0%; --event-width: 100%" aria-label="Chiamata breve, dalle 08:00 alle 08:20, Lavoro">
+                        <span class="cal-event__title">Chiamata breve</span>
+                        <span class="cal-event__time">08:00</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-accent); --event-top: 54.17%; --event-height: 8.33%; --event-left: 0%; --event-width: 100%" aria-label="Lavoro concentrato, dalle 13:00 alle 15:00, Lavoro">
+                        <span class="cal-event__title">Lavoro concentrato</span>
+                        <span class="cal-event__time">13:00–15:00</span>
+                      </button>
+                    </div>
+
+                    <div class="cal-day-col is-today">
+                      <div class="cal-now-line" style="--now-top: 40.28%" aria-hidden="true"></div>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-info); --event-top: 37.5%; --event-height: 4.17%; --event-left: 0%; --event-width: 100%" aria-label="Demo prodotto, dalle 09:00 alle 10:00, Lavoro">
+                        <span class="cal-event__title">Demo prodotto</span>
+                        <span class="cal-event__time">09:00–10:00</span>
+                      </button>
+                      <button type="button" class="cal-event cal-event--tiny" style="--event-color: var(--color-danger-text); --event-top: 50%; --event-height: 0.69%; --event-left: 0%; --event-width: 100%" aria-label="Promemoria medicinali, dalle 12:00 alle 12:10, Personale">
+                        <span class="cal-event__title">Promemoria medicinali</span>
+                        <span class="cal-event__time">12:00</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-warning); --event-top: 83.33%; --event-height: 6.25%; --event-left: 0%; --event-width: 100%" aria-label="Cena con gli amici, dalle 20:00 alle 21:30, Personale">
+                        <span class="cal-event__title">Cena con gli amici</span>
+                        <span class="cal-event__time">20:00–21:30</span>
+                      </button>
+                    </div>
+
+                    <div class="cal-day-col">
+                      <button type="button" class="cal-event" style="--event-color: var(--calendar-default); --event-top: 41.67%; --event-height: 6.25%; --event-left: 0%; --event-width: 100%" aria-label="Viaggio in treno, dalle 10:00 alle 11:30, Personale">
+                        <span class="cal-event__title">Viaggio in treno</span>
+                        <span class="cal-event__time">10:00–11:30</span>
+                      </button>
+                    </div>
+
+                    <div class="cal-day-col">
+                      <button type="button" class="cal-event" style="--event-color: var(--color-success); --event-top: 54.17%; --event-height: 8.33%; --event-left: 0%; --event-width: 100%" aria-label="Sessione di studio molto lunga con titolo che deve essere troncato dentro la pill, dalle 13:00 alle 15:00, Personale">
+                        <span class="cal-event__title">Sessione di studio molto lunga con titolo che deve essere troncato dentro la pill</span>
+                        <span class="cal-event__time">13:00–15:00</span>
+                      </button>
+                    </div>
+
+                    <div class="cal-day-col">
+                      <button type="button" class="cal-event is-focus-visible" style="--event-color: var(--color-accent); --event-top: 41.67%; --event-height: 6.25%; --event-left: 0%; --event-width: 100%" aria-label="Mostra mercato, dalle 10:00 alle 11:30, Personale">
+                        <span class="cal-event__title">Mostra mercato</span>
+                        <span class="cal-event__time">10:00–11:30</span>
+                      </button>
+                    </div>
+
+                    <div class="cal-day-col">
+                      <button type="button" class="cal-event" style="--event-color: var(--color-warning); --event-top: 45.83%; --event-height: 4.17%; --event-left: 0%; --event-width: 100%" aria-label="Pranzo fuori, dalle 11:00 alle 12:00, Personale">
+                        <span class="cal-event__title">Pranzo fuori</span>
+                        <span class="cal-event__time">11:00–12:00</span>
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 3 Giorno -->
+  <section class="mock-section">
+    <h2 class="mock-title">3 — Vista giorno</h2>
+    <p class="mock-desc">Colonna singola a 480px: coppia sovrapposta 11:00/11:30 affiancata, evento corto alle 15:00 su una riga, barra sottile brevissima alle 18:00, titolo lungo troncato in pill (completo in tooltip e aria-label), linea ora alle 09:40.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480" style="height: 900px">
+        <div class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Giorno precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Giorno successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">Mercoledì 23 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="day">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn active" data-view="day" role="radio" aria-checked="true">Giorno</button>
+              <button type="button" class="view-btn" data-view="week" role="radio" aria-checked="false">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div class="calendar-view">
+            <div class="cal-day">
+              <div class="cal-scroll ui-scrollable">
+                <div class="cal-scroll-inner">
+
+                  <div class="cal-day-header">
+                    <div class="cal-head-gutter" aria-hidden="true"></div>
+                    <div class="cal-day-head is-today"><span class="cal-day-name">Mercoledì</span><span class="cal-day-num">23</span></div>
+                  </div>
+
+                  <div class="cal-allday-row">
+                    <div class="cal-allday-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sr-only">Tutto il giorno</span></div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day" style="--event-color: var(--color-success)" aria-label="Giornata di studio">
+                        <span class="cal-event__title">Giornata di studio</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="cal-time-grid">
+                    <div class="cal-time-gutter" aria-hidden="true">
+                      <div class="cal-hour-row">00:00</div>
+                      <div class="cal-hour-row">01:00</div>
+                      <div class="cal-hour-row">02:00</div>
+                      <div class="cal-hour-row">03:00</div>
+                      <div class="cal-hour-row">04:00</div>
+                      <div class="cal-hour-row">05:00</div>
+                      <div class="cal-hour-row">06:00</div>
+                      <div class="cal-hour-row">07:00</div>
+                      <div class="cal-hour-row">08:00</div>
+                      <div class="cal-hour-row">09:00</div>
+                      <div class="cal-hour-row">10:00</div>
+                      <div class="cal-hour-row">11:00</div>
+                      <div class="cal-hour-row">12:00</div>
+                      <div class="cal-hour-row">13:00</div>
+                      <div class="cal-hour-row">14:00</div>
+                      <div class="cal-hour-row">15:00</div>
+                      <div class="cal-hour-row">16:00</div>
+                      <div class="cal-hour-row">17:00</div>
+                      <div class="cal-hour-row">18:00</div>
+                      <div class="cal-hour-row">19:00</div>
+                      <div class="cal-hour-row">20:00</div>
+                      <div class="cal-hour-row">21:00</div>
+                      <div class="cal-hour-row">22:00</div>
+                      <div class="cal-hour-row">23:00</div>
+                    </div>
+
+                    <div class="cal-day-col is-today">
+                      <div class="cal-now-line" style="--now-top: 40.28%" aria-hidden="true"></div>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-info); --event-top: 35.42%; --event-height: 4.17%; --event-left: 0%; --event-width: 100%" aria-label="Revisione budget con titolo molto lungo, dalle 08:30 alle 09:30, Lavoro">
+                        <span class="cal-event__title">Revisione budget con titolo molto lungo che deve troncare elegantemente dentro la pill senza rompere la griglia</span>
+                        <span class="cal-event__time">08:30–09:30</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-accent); --event-top: 45.83%; --event-height: 4.17%; --event-left: 0%; --event-width: 50%" aria-label="Chiamata cliente, dalle 11:00 alle 12:00, Lavoro">
+                        <span class="cal-event__title">Chiamata cliente</span>
+                        <span class="cal-event__time">11:00–12:00</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-warning); --event-top: 47.92%; --event-height: 4.17%; --event-left: 50%; --event-width: 50%" aria-label="Preparazione demo, dalle 11:30 alle 12:30, Lavoro">
+                        <span class="cal-event__title">Preparazione demo</span>
+                        <span class="cal-event__time">11:30–12:30</span>
+                      </button>
+                      <button type="button" class="cal-event cal-event--short" style="--event-color: var(--color-today); --event-top: 62.5%; --event-height: 1.39%; --event-left: 0%; --event-width: 100%" aria-label="Chiamata breve, dalle 15:00 alle 15:20, Personale">
+                        <span class="cal-event__title">Chiamata breve con corriere</span>
+                        <span class="cal-event__time">15:00</span>
+                      </button>
+                      <button type="button" class="cal-event cal-event--tiny" style="--event-color: var(--color-danger-text); --event-top: 75%; --event-height: 0.69%; --event-left: 0%; --event-width: 100%" aria-label="Promemoria, dalle 18:00 alle 18:10, Personale">
+                        <span class="cal-event__title">Promemoria</span>
+                        <span class="cal-event__time">18:00</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-success); --event-top: 83.33%; --event-height: 6.25%; --event-left: 0%; --event-width: 100%" aria-label="Cena, dalle 20:00 alle 21:30, Personale">
+                        <span class="cal-event__title">Cena</span>
+                        <span class="cal-event__time">20:00–21:30</span>
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 4 Mese -->
+  <section class="mock-section">
+    <h2 class="mock-title">4 — Vista mese densa</h2>
+    <p class="mock-desc">Dicembre 2026: numeri fuori mese solo attenuati (le pillole restano a piena tinta, es. Capodanno), oggi in pallino pieno, segmento multi-giorno 16–18 con giunti quadrati, giorno 15 con due pillole visibili e contatore "+2 altri" (quattro eventi totali) invece del taglio silenzioso.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame" style="width: min(720px, 100%); height: 720px">
+        <div class="calendar-app">
+          <div class="ui-notice ui-notice-info calendar-sync-banner" role="status">
+            <span class="ui-spinner" aria-hidden="true"></span>
+            <span class="ui-notice__text">Sincronizzazione in corso…</span>
+          </div>
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Mese precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Mese successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">Dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="month">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn" data-view="week" role="radio" aria-checked="false">Settimana</button>
+              <button type="button" class="view-btn active" data-view="month" role="radio" aria-checked="true">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div class="calendar-view">
+            <div class="cal-month">
+              <div class="cal-month-head" aria-hidden="true">
+                <div class="cal-weekday">Lun</div><div class="cal-weekday">Mar</div><div class="cal-weekday">Mer</div><div class="cal-weekday">Gio</div><div class="cal-weekday">Ven</div><div class="cal-weekday">Sab</div><div class="cal-weekday">Dom</div>
+              </div>
+              <div class="cal-month-grid">
+
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">30</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">1</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-info)" aria-label="Scadenza bolletta"><span class="cal-event__title">Scadenza bolletta</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">2</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">3</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-success)" aria-label="Palestra"><span class="cal-event__title">Palestra</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">4</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month cal-event--multi cal-event--multi-start" style="--event-color: var(--color-warning)" aria-label="Viaggio a Milano, evento di più giorni"><span class="cal-event__title">Viaggio a Milano</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">5</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month cal-event--multi cal-event--multi-middle" style="--event-color: var(--color-warning)" aria-label="Viaggio a Milano, evento di più giorni"><span class="cal-event__title">Viaggio a Milano</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">6</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month cal-event--multi cal-event--multi-end" style="--event-color: var(--color-warning)" aria-label="Viaggio a Milano, evento di più giorni"><span class="cal-event__title">Viaggio a Milano</span></button></div></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">7</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">8</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-today)" aria-label="Riunione progetto"><span class="cal-event__title">Riunione progetto</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">9</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">10</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-danger-text)" aria-label="Compleanno della mamma"><span class="cal-event__title">Compleanno della mamma</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">11</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">12</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-accent)" aria-label="Concerto"><span class="cal-event__title">Concerto</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">13</span></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">14</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-info)" aria-label="Call cliente"><span class="cal-event__title">Call cliente</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">15</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-info)" aria-label="Standup"><span class="cal-event__title">Standup</span></button><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-today)" aria-label="Revisione budget"><span class="cal-event__title">Revisione budget</span></button><button type="button" class="cal-more-btn" aria-label="Altri 2 eventi il 15 dicembre"><span class="cal-more__full" aria-hidden="true">+2 altri</span><span class="cal-more__short" aria-hidden="true">+2</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">16</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month cal-event--multi cal-event--multi-start" style="--event-color: var(--color-accent)" aria-label="Sprint planning, evento di più giorni"><span class="cal-event__title">Sprint planning</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">17</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month cal-event--multi cal-event--multi-middle" style="--event-color: var(--color-accent)" aria-label="Sprint planning, evento di più giorni"><span class="cal-event__title">Sprint planning</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">18</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month cal-event--multi cal-event--multi-end" style="--event-color: var(--color-accent)" aria-label="Sprint planning, evento di più giorni"><span class="cal-event__title">Sprint planning</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">19</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-danger-text)" aria-label="Scadenza report"><span class="cal-event__title">Scadenza report</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">20</span></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">21</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-info)" aria-label="Team weekly"><span class="cal-event__title">Team weekly</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">22</span></div>
+                <div class="cal-month-cell is-today"><span class="cal-month-num">23</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-today)" aria-label="Demo prodotto"><span class="cal-event__title">Demo prodotto</span></button><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-success)" aria-label="Palestra serale"><span class="cal-event__title">Palestra serale</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">24</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-warning)" aria-label="Cena con amici"><span class="cal-event__title">Cena con amici</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">25</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-danger-text)" aria-label="Natale in famiglia"><span class="cal-event__title">Natale in famiglia</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">26</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">27</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-info)" aria-label="Pranzo lungo molto lungo che si tronca nella cella"><span class="cal-event__title">Pranzo lungo molto lungo che si tronca nella cella</span></button></div></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">28</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">29</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-success)" aria-label="Dentista"><span class="cal-event__title">Dentista</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">30</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">31</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-accent)" aria-label="Preparazione Capodanno"><span class="cal-event__title">Preparazione Capodanno</span></button></div></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">1</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-warning)" aria-label="Capodanno"><span class="cal-event__title">Capodanno</span></button></div></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">2</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">3</span></div>
+
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">4</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">5</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">6</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">7</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">8</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">9</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">10</span></div>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 5 Banner -->
+  <section class="mock-section">
+    <h2 class="mock-title">5 — Banner di stato (quattro varianti)</h2>
+    <p class="mock-desc">Stessa struttura, significati diversi: sincronizzazione (info, con spinner), aggiornato (success), dati in cache non aggiornati (warning, con Riprova), errore (danger, con Riprova). Icona e testo dicono lo stato, non il solo colore.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480">
+        <div class="mock-stack">
+          <div class="ui-notice ui-notice-info" role="status">
+            <span class="ui-spinner" aria-hidden="true"></span>
+            <span class="ui-notice__text">Sincronizzazione in corso…</span>
+          </div>
+          <div class="ui-notice ui-notice-success" role="status">
+            <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 4 4L19 6"/></svg>
+            <span class="ui-notice__text">Aggiornato</span>
+          </div>
+          <div class="ui-notice ui-notice-warning" role="status">
+            <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5 2.5 20h19L12 3.5ZM12 10v4.5M12 17.2h.01"/></svg>
+            <span class="ui-notice__text">Dati non aggiornati. Ultimo aggiornamento: 21 dic, 08:12.</span>
+            <button type="button" class="ui-notice-action">Riprova</button>
+          </div>
+          <div class="ui-notice ui-notice-danger" role="alert">
+            <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <span class="ui-notice__text">Impossibile sincronizzare Google Calendar.</span>
+            <button type="button" class="ui-notice-action">Riprova</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 6 Vuoto -->
+  <section class="mock-section">
+    <h2 class="mock-title">6 — Stato vuoto (giorno)</h2>
+    <p class="mock-desc">Header reale fermo, griglia sostituita da stato vuoto con azione guidata. In vista giorno con griglia presente il renderer puo usare anche il suggerimento compatto .cal-empty-hint.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480" style="height: 360px">
+        <div class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Giorno precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Giorno successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">Giovedì 24 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="day">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn active" data-view="day" role="radio" aria-checked="true">Giorno</button>
+              <button type="button" class="view-btn" data-view="week" role="radio" aria-checked="false">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div class="calendar-view">
+            <div class="ui-empty-state">
+              <svg class="ui-empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+              <h3 class="ui-empty-state__title">Nessun evento</h3>
+              <p class="ui-empty-state__text">Nessun evento per questo giorno. Usa il pulsante + per aggiungerne uno.</p>
+              <button type="button" class="ui-btn ui-btn--primary ui-empty-state__action">Nuovo evento</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 7 Loading -->
+  <section class="mock-section">
+    <h2 class="mock-title">7 — Caricamento (scheletro)</h2>
+    <p class="mock-desc">Header e navigazione reali e fermi; blocchi scheletro al posto della griglia, con testo "Caricamento…" per screen reader. Nessuno spinner a tutto schermo nella colonna.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480" style="height: 380px">
+        <div class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Periodo precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Periodo successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">21 – 27 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="week">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn active" data-view="week" role="radio" aria-checked="true">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div class="calendar-view">
+            <div class="cal-skeleton">
+              <span class="sr-only">Caricamento calendario…</span>
+              <div class="ui-skeleton ui-skeleton-line" aria-hidden="true"></div>
+              <div class="cal-skeleton-grid" aria-hidden="true">
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+                <div class="ui-skeleton ui-skeleton-block"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 8 Errore + cache -->
+  <section class="mock-section">
+    <h2 class="mock-title">8 — Errore con cache visibile</h2>
+    <p class="mock-desc">Il banner warning resta sopra la vista e i dati in cache continuano a vedersi sotto: l'errore non svuota mai la griglia. Sotto, il pannello di errore pieno per il caso senza cache (a 320px).</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480" style="height: 720px">
+        <div class="calendar-app">
+          <div class="ui-notice ui-notice-warning calendar-sync-banner" role="status">
+            <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5 2.5 20h19L12 3.5ZM12 10v4.5M12 17.2h.01"/></svg>
+            <span class="ui-notice__text">Dati non aggiornati. Ultimo aggiornamento: 21 dic, 08:12.</span>
+            <button type="button" class="ui-notice-action">Riprova</button>
+          </div>
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Giorno precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Giorno successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">Mercoledì 23 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="day">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn active" data-view="day" role="radio" aria-checked="true">Giorno</button>
+              <button type="button" class="view-btn" data-view="week" role="radio" aria-checked="false">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div class="calendar-view">
+            <div class="cal-day">
+              <div class="cal-scroll ui-scrollable">
+                <div class="cal-scroll-inner">
+
+                  <div class="cal-day-header">
+                    <div class="cal-head-gutter" aria-hidden="true"></div>
+                    <div class="cal-day-head is-today"><span class="cal-day-name">Mercoledì</span><span class="cal-day-num">23</span></div>
+                  </div>
+
+                  <div class="cal-allday-row">
+                    <div class="cal-allday-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sr-only">Tutto il giorno</span></div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day" style="--event-color: var(--color-success)" aria-label="Giornata di studio">
+                        <span class="cal-event__title">Giornata di studio</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="cal-time-grid">
+                    <div class="cal-time-gutter" aria-hidden="true">
+                      <div class="cal-hour-row">00:00</div>
+                      <div class="cal-hour-row">01:00</div>
+                      <div class="cal-hour-row">02:00</div>
+                      <div class="cal-hour-row">03:00</div>
+                      <div class="cal-hour-row">04:00</div>
+                      <div class="cal-hour-row">05:00</div>
+                      <div class="cal-hour-row">06:00</div>
+                      <div class="cal-hour-row">07:00</div>
+                      <div class="cal-hour-row">08:00</div>
+                      <div class="cal-hour-row">09:00</div>
+                      <div class="cal-hour-row">10:00</div>
+                      <div class="cal-hour-row">11:00</div>
+                      <div class="cal-hour-row">12:00</div>
+                      <div class="cal-hour-row">13:00</div>
+                      <div class="cal-hour-row">14:00</div>
+                      <div class="cal-hour-row">15:00</div>
+                      <div class="cal-hour-row">16:00</div>
+                      <div class="cal-hour-row">17:00</div>
+                      <div class="cal-hour-row">18:00</div>
+                      <div class="cal-hour-row">19:00</div>
+                      <div class="cal-hour-row">20:00</div>
+                      <div class="cal-hour-row">21:00</div>
+                      <div class="cal-hour-row">22:00</div>
+                      <div class="cal-hour-row">23:00</div>
+                    </div>
+
+                    <div class="cal-day-col is-today">
+                      <button type="button" class="cal-event" style="--event-color: var(--color-info); --event-top: 37.5%; --event-height: 4.17%; --event-left: 0%; --event-width: 100%" aria-label="Demo prodotto, dalle 09:00 alle 10:00, Lavoro">
+                        <span class="cal-event__title">Demo prodotto</span>
+                        <span class="cal-event__time">09:00–10:00</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-warning); --event-top: 83.33%; --event-height: 6.25%; --event-left: 0%; --event-width: 100%" aria-label="Cena con gli amici, dalle 20:00 alle 21:30, Personale">
+                        <span class="cal-event__title">Cena con gli amici</span>
+                        <span class="cal-event__time">20:00–21:30</span>
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w320">
+        <div class="ui-empty-state ui-empty-state--error">
+          <svg class="ui-empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5 2.5 20h19L12 3.5ZM12 10v4.5M12 17.2h.01"/></svg>
+          <h3 class="ui-empty-state__title">Impossibile caricare il calendario</h3>
+          <p class="ui-empty-state__text">Controlla la connessione e riprova. Nessun dato in cache è disponibile per questo periodo.</p>
+          <button type="button" class="ui-btn ui-btn--secondary ui-empty-state__action">Riprova</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 9 Dialog nuovo evento -->
+  <section class="mock-section">
+    <h2 class="mock-title">9 — Dialog nuovo evento</h2>
+    <p class="mock-desc">Dialog nativo su superficie solida, campi data+ora affiancati, selettore calendario, descrizione. Un campo è mostrato in errore di validazione (aria-invalid, bordo danger, messaggio sotto il campo) come da specifica: il Salva resta al suo posto e il focus deve andare al primo campo errato.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480">
+        <div class="mock-dialog-stage">
+          <dialog open id="event-modal" class="ui-dialog calendar-dialog cal-dialog--preview">
+            <div class="ui-dialog__header">
+              <h3 class="ui-dialog__title">Nuovo evento</h3>
+              <button type="button" id="event-modal-close" class="ui-btn ui-btn--ghost ui-btn--icon cal-dialog-close" aria-label="Chiudi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <form id="event-form" class="cal-event-form">
+              <div class="ui-field cal-field">
+                <label class="ui-field__label" for="event-title">Titolo</label>
+                <input type="text" class="ui-input" id="event-title" value="Revisione budget trimestrale" required>
+              </div>
+              <div class="cal-form-row">
+                <div class="ui-field cal-field">
+                  <label class="ui-field__label" for="event-start-date">Data inizio</label>
+                  <input type="date" class="ui-input" id="event-start-date" value="2026-12-23" required>
+                </div>
+                <div class="ui-field cal-field">
+                  <label class="ui-field__label" for="event-start-time">Ora inizio</label>
+                  <input type="time" class="ui-input" id="event-start-time" value="09:00" required>
+                </div>
+              </div>
+              <div class="cal-form-row">
+                <div class="ui-field cal-field">
+                  <label class="ui-field__label" for="event-end-date">Data fine</label>
+                  <input type="date" class="ui-input" id="event-end-date" value="2026-12-23" required>
+                </div>
+                <div class="ui-field cal-field">
+                  <label class="ui-field__label" for="event-end-time">Ora fine</label>
+                  <input type="time" class="ui-input" id="event-end-time" value="08:30" required aria-invalid="true" aria-describedby="event-end-time-error">
+                  <p class="ui-field__error" id="event-end-time-error">L'ora di fine deve essere successiva all'ora di inizio.</p>
+                </div>
+              </div>
+              <div class="ui-field cal-field">
+                <label class="ui-field__label" for="event-calendar-select">Calendario</label>
+                <select class="ui-select" id="event-calendar-select">
+                  <option selected>Calendario Personale</option>
+                  <option>Lavoro</option>
+                  <option>Festività</option>
+                </select>
+              </div>
+              <div class="ui-field cal-field">
+                <label class="ui-field__label" for="event-description">Descrizione (opzionale)</label>
+                <textarea class="ui-input" id="event-description" rows="3" placeholder="Aggiungi descrizione">Portare la bozza di budget e l'elenco spese dell'ultimo trimestre.</textarea>
+              </div>
+              <div class="ui-dialog__actions cal-dialog__actions">
+                <button type="button" id="event-cancel-btn" class="ui-btn ui-btn--secondary">Annulla</button>
+                <button type="submit" class="ui-btn ui-btn--primary ui-btn--lg">Salva</button>
+              </div>
+            </form>
+          </dialog>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 10 Dialog dettaglio -->
+  <section class="mock-section">
+    <h2 class="mock-title">10 — Dialog dettaglio evento</h2>
+    <p class="mock-desc">Pallino colore calendario, titolo lungo a capo, righe data/ora/calendario/descrizione con icone SVG (niente emoji). Elimina in variante soft a sinistra, Chiudi a destra; la descrizione lunga scorre dentro la modale.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480">
+        <div class="mock-dialog-stage">
+          <dialog open id="event-detail-modal" class="ui-dialog calendar-dialog cal-dialog--preview" style="--event-color: var(--color-info)">
+            <div class="cal-detail-header">
+              <span id="event-detail-dot" class="cal-detail-dot" aria-hidden="true"></span>
+              <h3 id="event-detail-title" class="ui-dialog__title cal-detail-title">Revisione budget trimestrale con il team prodotto e approvazione finale del piano</h3>
+              <button type="button" id="event-detail-close" class="ui-btn ui-btn--ghost ui-btn--icon cal-dialog-close" aria-label="Chiudi">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <div class="cal-detail-body">
+              <div class="cal-detail-row">
+                <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+                <span id="event-detail-date" class="cal-detail-text">Mercoledì 23 dicembre 2026</span>
+              </div>
+              <div class="cal-detail-row" id="event-detail-time-row">
+                <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <span id="event-detail-time" class="cal-detail-text">09:00–10:30</span>
+              </div>
+              <div class="cal-detail-row">
+                <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+                <span id="event-detail-calendar" class="cal-detail-text">Calendario Personale</span>
+              </div>
+              <div class="cal-detail-row" id="event-detail-desc-row">
+                <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" focusable="false"><path d="M5 5h14M5 10h14M5 15h9"/></svg></span>
+                <span id="event-detail-desc" class="cal-detail-text cal-detail-desc">Portare la bozza di budget e l'elenco spese.
+Secondo punto: confermare le voci straordinarie del trimestre.
+Terzo punto: assegnare i responsabili delle azioni successive prima di chiudere la riunione.</span>
+              </div>
+            </div>
+            <div class="ui-dialog__actions cal-dialog__actions cal-dialog__actions--spread">
+              <button type="button" id="event-delete-btn" class="ui-btn cal-btn-delete">Elimina evento</button>
+              <button type="button" id="event-detail-close-btn" class="ui-btn ui-btn--secondary">Chiudi</button>
+            </div>
+          </dialog>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 11 Tooltip -->
+  <section class="mock-section">
+    <h2 class="mock-title">11 — Tooltip evento</h2>
+    <p class="mock-desc">Superficie solida, larghezza clampata al viewport, mai interattivo. Qui in variante statica di anteprima; in produzione il renderer lo posiziona in coordinate fisse clampate e ripete lo stesso testo nell'aria-label della pill focalizzata.</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w480">
+        <div class="mock-tooltip-stage">
+          <div class="event-tooltip event-tooltip--static is-visible" role="tooltip" style="--event-color: var(--color-warning)">
+            <div class="event-tooltip-header">
+              <span class="event-tooltip-dot" aria-hidden="true"></span>
+              <span class="event-tooltip-title">Revisione design con titolo piuttosto lungo che deve andare a capo nel tooltip senza uscire</span>
+            </div>
+            <div class="event-tooltip-row">
+              <span class="event-tooltip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+              <span>Mercoledì 23 dicembre 2026</span>
+            </div>
+            <div class="event-tooltip-row">
+              <span class="event-tooltip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+              <span>09:30–11:00 · Lavoro</span>
+            </div>
+            <p class="event-tooltip-desc">Portare le mockup aggiornate e l'elenco dei componenti da approvare. La descrizione lunga scorre dentro il tooltip invece di allargarlo.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ 12 Larghezze -->
+  <section class="mock-section">
+    <h2 class="mock-title">12 — Larghezze contenitore simulate</h2>
+    <p class="mock-desc">320px: settimana con gutter e colonne compresse, titoli troncati nelle pill. 200px: mese in cui le stesse pillole diventano pallini colorati da 6px (stessi bottoni focalizzabili, nome accessibile invariato) e il contatore passa alla forma corta "+2". La vista settimana sotto 320px scorre in orizzontale con gutter sticky (sezione 1 e contratto).</p>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w320" style="height: 820px">
+        <div class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Periodo precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Periodo successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false" aria-label="Calendari">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">21 – 27 dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="week">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn active" data-view="week" role="radio" aria-checked="true">Settimana</button>
+              <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div class="calendar-view">
+            <div class="cal-week">
+              <div class="cal-scroll ui-scrollable">
+                <div class="cal-scroll-inner">
+
+                  <div class="cal-day-header">
+                    <div class="cal-head-gutter" aria-hidden="true"></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Lun</span><span class="cal-day-num">21</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Mar</span><span class="cal-day-num">22</span></div>
+                    <div class="cal-day-head is-today"><span class="cal-day-name">Mer</span><span class="cal-day-num">23</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Gio</span><span class="cal-day-num">24</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Ven</span><span class="cal-day-num">25</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Sab</span><span class="cal-day-num">26</span></div>
+                    <div class="cal-day-head"><span class="cal-day-name">Dom</span><span class="cal-day-num">27</span></div>
+                  </div>
+
+                  <div class="cal-allday-row">
+                    <div class="cal-allday-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="sr-only">Tutto il giorno</span></div>
+                    <div class="cal-allday-cell"></div>
+                    <div class="cal-allday-cell"></div>
+                    <div class="cal-allday-cell">
+                      <button type="button" class="cal-event cal-event--all-day" style="--event-color: var(--color-accent)" aria-label="Kickoff progetto">
+                        <span class="cal-event__title">Kickoff progetto</span>
+                      </button>
+                    </div>
+                    <div class="cal-allday-cell"></div>
+                    <div class="cal-allday-cell"></div>
+                    <div class="cal-allday-cell"></div>
+                    <div class="cal-allday-cell"></div>
+                  </div>
+
+                  <div class="cal-time-grid">
+                    <div class="cal-time-gutter" aria-hidden="true">
+                      <div class="cal-hour-row">00:00</div>
+                      <div class="cal-hour-row">01:00</div>
+                      <div class="cal-hour-row">02:00</div>
+                      <div class="cal-hour-row">03:00</div>
+                      <div class="cal-hour-row">04:00</div>
+                      <div class="cal-hour-row">05:00</div>
+                      <div class="cal-hour-row">06:00</div>
+                      <div class="cal-hour-row">07:00</div>
+                      <div class="cal-hour-row">08:00</div>
+                      <div class="cal-hour-row">09:00</div>
+                      <div class="cal-hour-row">10:00</div>
+                      <div class="cal-hour-row">11:00</div>
+                      <div class="cal-hour-row">12:00</div>
+                      <div class="cal-hour-row">13:00</div>
+                      <div class="cal-hour-row">14:00</div>
+                      <div class="cal-hour-row">15:00</div>
+                      <div class="cal-hour-row">16:00</div>
+                      <div class="cal-hour-row">17:00</div>
+                      <div class="cal-hour-row">18:00</div>
+                      <div class="cal-hour-row">19:00</div>
+                      <div class="cal-hour-row">20:00</div>
+                      <div class="cal-hour-row">21:00</div>
+                      <div class="cal-hour-row">22:00</div>
+                      <div class="cal-hour-row">23:00</div>
+                    </div>
+
+                    <div class="cal-day-col">
+                      <button type="button" class="cal-event" style="--event-color: var(--color-info); --event-top: 37.5%; --event-height: 6.25%; --event-left: 0%; --event-width: 50%" aria-label="Standup team, dalle 09:00 alle 10:30, Calendario Personale">
+                        <span class="cal-event__title">Standup team</span>
+                        <span class="cal-event__time">09:00–10:30</span>
+                      </button>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-warning); --event-top: 39.58%; --event-height: 6.25%; --event-left: 50%; --event-width: 50%" aria-label="Revisione design, dalle 09:30 alle 11:00, Lavoro">
+                        <span class="cal-event__title">Revisione design</span>
+                        <span class="cal-event__time">09:30–11:00</span>
+                      </button>
+                    </div>
+                    <div class="cal-day-col"></div>
+                    <div class="cal-day-col is-today">
+                      <div class="cal-now-line" style="--now-top: 40.28%" aria-hidden="true"></div>
+                      <button type="button" class="cal-event" style="--event-color: var(--color-info); --event-top: 37.5%; --event-height: 4.17%; --event-left: 0%; --event-width: 100%" aria-label="Demo prodotto, dalle 09:00 alle 10:00, Lavoro">
+                        <span class="cal-event__title">Demo prodotto</span>
+                        <span class="cal-event__time">09:00–10:00</span>
+                      </button>
+                    </div>
+                    <div class="cal-day-col"></div>
+                    <div class="cal-day-col"></div>
+                    <div class="cal-day-col"></div>
+                    <div class="cal-day-col"></div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="mock-stage">
+      <div class="mock-frame mock-w200" style="height: 400px">
+        <div class="calendar-app">
+          <header class="calendar-header">
+            <div class="cal-nav">
+              <button type="button" class="cal-icon-btn cal-icon-btn--prev" aria-label="Mese precedente">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="cal-today-btn">Oggi</button>
+              <button type="button" class="cal-icon-btn cal-icon-btn--next" aria-label="Mese successivo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+              </button>
+              <div class="cal-dropdown">
+                <button type="button" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false" aria-label="Calendari">
+                  <span class="cal-dropdown__label">Calendari</span>
+                  <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+              </div>
+            </div>
+            <h2 class="cal-title">Dicembre 2026</h2>
+            <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="month">
+              <span class="view-switch__slider" aria-hidden="true"></span>
+              <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+              <button type="button" class="view-btn" data-view="week" role="radio" aria-checked="false">Settimana</button>
+              <button type="button" class="view-btn active" data-view="month" role="radio" aria-checked="true">Mese</button>
+            </div>
+            <button type="button" class="cal-add-btn" aria-label="Nuovo evento">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </header>
+
+          <div class="calendar-view">
+            <div class="cal-month">
+              <div class="cal-month-head" aria-hidden="true">
+                <div class="cal-weekday">Lun</div><div class="cal-weekday">Mar</div><div class="cal-weekday">Mer</div><div class="cal-weekday">Gio</div><div class="cal-weekday">Ven</div><div class="cal-weekday">Sab</div><div class="cal-weekday">Dom</div>
+              </div>
+              <div class="cal-month-grid">
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">30</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">1</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-info)" aria-label="Scadenza bolletta"><span class="cal-event__title">Scadenza bolletta</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">2</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">3</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-success)" aria-label="Palestra"><span class="cal-event__title">Palestra</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">4</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">5</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">6</span></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">7</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">8</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-today)" aria-label="Riunione progetto"><span class="cal-event__title">Riunione progetto</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">9</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">10</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">11</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">12</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-accent)" aria-label="Concerto"><span class="cal-event__title">Concerto</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">13</span></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">14</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">15</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-info)" aria-label="Standup"><span class="cal-event__title">Standup</span></button><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-today)" aria-label="Revisione budget"><span class="cal-event__title">Revisione budget</span></button><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-success)" aria-label="Palestra"><span class="cal-event__title">Palestra</span></button><button type="button" class="cal-more-btn" aria-label="Altri 2 eventi il 15 dicembre"><span class="cal-more__full" aria-hidden="true">+2 altri</span><span class="cal-more__short" aria-hidden="true">+2</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">16</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">17</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">18</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">19</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">20</span></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">21</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">22</span></div>
+                <div class="cal-month-cell is-today"><span class="cal-month-num">23</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-today)" aria-label="Demo prodotto"><span class="cal-event__title">Demo prodotto</span></button><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-success)" aria-label="Palestra serale"><span class="cal-event__title">Palestra serale</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">24</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">25</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-danger-text)" aria-label="Natale in famiglia"><span class="cal-event__title">Natale in famiglia</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">26</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">27</span></div>
+
+                <div class="cal-month-cell"><span class="cal-month-num">28</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">29</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-success)" aria-label="Dentista"><span class="cal-event__title">Dentista</span></button></div></div>
+                <div class="cal-month-cell"><span class="cal-month-num">30</span></div>
+                <div class="cal-month-cell"><span class="cal-month-num">31</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">1</span><div class="cal-month-events"><button type="button" class="cal-event cal-event--month" style="--event-color: var(--color-warning)" aria-label="Capodanno"><span class="cal-event__title">Capodanno</span></button></div></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">2</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">3</span></div>
+
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">4</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">5</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">6</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">7</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">8</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">9</span></div>
+                <div class="cal-month-cell is-outside"><span class="cal-month-num">10</span></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

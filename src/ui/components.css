@@ -1,0 +1,669 @@
+/* ==========================================================================
+   components.css — Design system v2 (Fase 1)
+   --------------------------------------------------------------------------
+   Classi base riutilizzabili e scope-limitate (prefisso .ui-), da caricare
+   DOPO tokens.css. Nessun colore hardcoded: solo var(--...) dai token.
+   Contrasto WCAG AA con i valori del brief (docs/rewrite/design-brief.md §3):
+   testo scuro --on-accent sull'accento pieno, bianco solo su danger/today
+   pieni, testi informativi mai sotto --text-muted su fondo scuro.
+   Il focus ring e' applicato solo alle classi .ui-* e a
+   <dialog class="ui-dialog">: nessun selettore globale in Fase 1.
+   ========================================================================== */
+
+/* --- Utility -------------------------------------------------------------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Focus ring (solo componenti .ui-*) ------------------------------------
+   .is-focus-visible simula :focus-visible (galleria/preview, test visivi). */
+
+.ui-btn:focus-visible,
+.ui-btn.is-focus-visible,
+.ui-input:focus-visible,
+.ui-input.is-focus-visible,
+.ui-select:focus-visible,
+.ui-select.is-focus-visible,
+.ui-toast__action:focus-visible,
+.ui-toast__close:focus-visible,
+dialog.ui-dialog:focus-visible,
+dialog.ui-dialog.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Bottoni --------------------------------------------------------------- */
+
+.ui-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    filter var(--duration-fast) var(--ease-standard);
+}
+
+.ui-btn--lg {
+  min-height: var(--control-h-lg);
+  padding-inline: var(--space-5);
+  font-size: var(--text-body);
+}
+
+.ui-btn--icon {
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  min-height: var(--icon-btn);
+  padding: 0;
+  border-radius: var(--radius-circle);
+  font-size: var(--text-body);
+}
+
+/* Primaria: accento pieno con testo scuro (mai bianco, non AA) */
+.ui-btn--primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--on-accent);
+}
+
+.ui-btn--primary:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  box-shadow: var(--accent-glow);
+}
+
+/* Secondaria: superficie card con bordo */
+.ui-btn--secondary {
+  background: var(--surface-card);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.ui-btn--secondary:hover {
+  background: var(--surface-card-hover);
+}
+
+/* Ghost: senza fondo, visibile solo in hover/focus */
+.ui-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+
+.ui-btn--ghost:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+/* Danger: pieno (testo bianco 4.57:1), per azioni distruttive esplicite */
+.ui-btn--danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--on-today);
+}
+
+.ui-btn--danger:hover {
+  filter: brightness(1.08);
+  box-shadow: var(--shadow-lg);
+}
+
+/* Disabilitati: nessuna variazione al passaggio del mouse */
+.ui-btn:disabled,
+.ui-btn[disabled],
+.ui-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: none;
+}
+
+.ui-btn--primary:disabled:hover,
+.ui-btn--secondary:disabled:hover,
+.ui-btn--ghost:disabled:hover,
+.ui-btn--danger:disabled:hover,
+.ui-btn--primary[disabled]:hover,
+.ui-btn--secondary[disabled]:hover,
+.ui-btn--ghost[disabled]:hover,
+.ui-btn--danger[disabled]:hover {
+  box-shadow: none;
+  filter: none;
+}
+
+.ui-btn--primary:disabled:hover {
+  background: var(--color-accent);
+}
+
+.ui-btn--secondary:disabled:hover {
+  background: var(--surface-card);
+}
+
+.ui-btn--ghost:disabled:hover {
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.ui-btn--danger:disabled:hover {
+  background: var(--color-danger);
+}
+
+/* --- Campi modulo ------------------------------------------------------------ */
+
+.ui-field {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-field__label {
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  line-height: var(--leading-tight);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ui-field__hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.ui-field__error {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+  color: var(--color-danger-text);
+}
+
+.ui-input,
+.ui-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-h-lg);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-input::placeholder {
+  color: var(--text-muted);
+}
+
+.ui-input:hover:not(:disabled),
+.ui-select:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.ui-input:focus,
+.ui-select:focus {
+  border-color: var(--color-info);
+}
+
+.ui-select {
+  padding-right: var(--space-6);
+  cursor: pointer;
+}
+
+textarea.ui-input {
+  min-height: auto;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+.ui-input:disabled,
+.ui-select:disabled {
+  background: var(--surface-card);
+  border-color: var(--border-subtle);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+/* Errore: bordo danger + messaggio; il ring resta quello di focus */
+.ui-input[aria-invalid="true"],
+.ui-select[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.ui-input[aria-invalid="true"]:focus-visible,
+.ui-select[aria-invalid="true"]:focus-visible,
+.ui-input[aria-invalid="true"].is-focus-visible,
+.ui-select[aria-invalid="true"].is-focus-visible {
+  border-color: var(--color-danger-text);
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Checkbox custom accessibile ---------------------------------------------
+   Resta un vero <input type="checkbox"> (SR e tastiera); la casella visibile
+   e' .ui-checkbox__box, sincronizzata con :checked / :indeterminate. */
+
+.ui-checkbox {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-checkbox__input {
+  position: absolute;
+  width: var(--space-5);
+  height: var(--space-5);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.ui-checkbox__box {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface-input);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+/* Spunta disegnata sul box (bordo ruotato), colore testo su accento */
+.ui-checkbox__box::after {
+  content: "";
+  width: calc(var(--space-1) + 1px);
+  height: calc(var(--space-2) + 2px);
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.ui-checkbox:hover .ui-checkbox__box {
+  border-color: var(--color-info);
+}
+
+.ui-checkbox__input:checked ~ .ui-checkbox__box {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.ui-checkbox__input:checked ~ .ui-checkbox__box::after {
+  opacity: 1;
+}
+
+.ui-checkbox__input:indeterminate ~ .ui-checkbox__box {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.ui-checkbox__input:indeterminate ~ .ui-checkbox__box::after {
+  width: calc(var(--space-2) + 2px);
+  height: 0;
+  border-width: 0 0 2px 0;
+  transform: none;
+  opacity: 1;
+}
+
+.ui-checkbox__input:focus-visible {
+  outline: none;
+}
+
+.ui-checkbox__input:focus-visible ~ .ui-checkbox__box,
+.ui-checkbox__input.is-focus-visible ~ .ui-checkbox__box {
+  border-color: var(--color-info);
+  box-shadow: var(--focus-ring);
+}
+
+.ui-checkbox__input:disabled ~ .ui-checkbox__box {
+  opacity: 0.55;
+}
+
+.ui-checkbox:has(.ui-checkbox__input:disabled) {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.ui-checkbox__label {
+  min-width: 0;
+}
+
+/* --- Badge ------------------------------------------------------------------- */
+
+.ui-badge {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.ui-badge--success {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.ui-badge--warning {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+
+.ui-badge--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+.ui-badge--info {
+  border-color: var(--color-info);
+  background: color-mix(in srgb, var(--color-info) 14%, transparent);
+  color: var(--color-info);
+}
+
+/* --- Card -------------------------------------------------------------------- */
+
+.ui-card {
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-card--interactive:hover {
+  background: var(--surface-card-hover);
+}
+
+/* --- Dialog --------------------------------------------------------------------
+   <dialog class="ui-dialog"> nativo (showModal) e anteprima statica
+   .ui-dialog-preview condividono contenitore, radius e ombra. */
+
+dialog.ui-dialog,
+.ui-dialog-preview {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - var(--space-6)));
+  max-height: calc(100dvh - var(--space-6));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-panel-solid);
+  box-shadow: var(--shadow-xl);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+}
+
+dialog.ui-dialog {
+  margin: auto;
+}
+
+dialog.ui-dialog::backdrop {
+  background: var(--surface-overlay);
+}
+
+dialog.ui-dialog[open] {
+  animation: ui-dialog-enter 160ms var(--ease-enter);
+}
+
+.ui-dialog-preview {
+  width: min(420px, 100%);
+  margin-inline: auto;
+}
+
+.ui-dialog__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.ui-dialog__title {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+}
+
+.ui-dialog__body {
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+}
+
+.ui-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+@media (max-width: 320px) {
+  .ui-dialog__actions {
+    flex-direction: column-reverse;
+  }
+
+  .ui-dialog__actions .ui-btn {
+    width: 100%;
+  }
+}
+
+@keyframes ui-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --- Toast ---------------------------------------------------------------------
+   Un solo toast alla volta, ancorato in fondo alla viewport
+   (ui/toast.js crea/riusa il contenitore). Pillola su superficie solida,
+   azione undo in accento chiaro leggibile su fondo scuro. */
+
+.ui-toast-container {
+  box-sizing: border-box;
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-4);
+  transform: translateX(-50%);
+  z-index: var(--z-toast);
+  display: flex;
+  justify-content: center;
+  width: min(480px, calc(100vw - var(--space-6)));
+  pointer-events: none;
+  font-family: var(--font-sans);
+}
+
+.ui-toast {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-panel-solid);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-tight);
+  pointer-events: auto;
+  animation: ui-toast-enter 200ms var(--ease-enter);
+}
+
+.ui-toast__message {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ui-toast__action {
+  box-sizing: border-box;
+  flex: none;
+  appearance: none;
+  padding: var(--space-1) var(--space-2);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-accent-text);
+  font: inherit;
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-toast__action:hover {
+  background: var(--color-accent-soft);
+}
+
+.ui-toast__close {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-btn-sm);
+  height: var(--icon-btn-sm);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-circle);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-toast__close:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+@keyframes ui-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Scrollbar sottile per liste dense (token §3.4) --------------------------- */
+
+.ui-scrollable {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.ui-scrollable::-webkit-scrollbar {
+  width: var(--scrollbar-w);
+  height: var(--scrollbar-w);
+}
+
+.ui-scrollable::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--scrollbar-thumb);
+}
+
+.ui-scrollable::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.ui-scrollable::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --- Movimento ridotto ---------------------------------------------------------
+   Gli stati restano comunicati da testo/icona, non dal movimento. */
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.ui-dialog[open],
+  .ui-toast {
+    animation: none;
+  }
+}

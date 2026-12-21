@@ -1,0 +1,10 @@
+{
+  "bitcoin": {
+    "usd": 65000,
+    "usd_24h_change": 1.5
+  },
+  "ethereum": {
+    "usd": 3200,
+    "usd_24h_change": -0.8
+  }
+}

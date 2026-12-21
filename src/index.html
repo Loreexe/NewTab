@@ -4,13 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Nuova Scheda By Lore</title>
+    <link rel="stylesheet" href="ui/tokens.css">
     <link rel="stylesheet" href="shared/style.css"> <!-- Collega il CSS -->
-    <link rel="stylesheet" href="components/calendar/stilecalendario.css">
     <link rel="stylesheet" href="components/searchbar/stilebarraricerca.css">
     <link rel="stylesheet" href="components/meteo/stilemeteo.css">
     <link rel="stylesheet" href="components/spotify/stilespotify.css">
     <link rel="stylesheet" href="components/menu/stilemenuapp.css">
-    <link rel="stylesheet" href="components/todo/stiletodo.css">
     <link rel="stylesheet" href="components/chat/stilechat.css">
     <link rel="stylesheet" href="components/settings/stileimpostazioni.css">
     <link rel="stylesheet" href="components/pomodoro/stilepomodoro.css">
@@ -19,6 +18,11 @@
     <link rel="stylesheet" href="components/stocks/stilestocks.css">
     <link rel="stylesheet" href="components/converter/stileconverter.css">
     <link rel="stylesheet" href="components/central-tabs/stiletabs.css">
+    <link rel="stylesheet" href="ui/components.css">
+    <link rel="stylesheet" href="ui/states.css">
+    <link rel="stylesheet" href="ui/agent.css">
+    <link rel="stylesheet" href="components/todo/stiletodo-v2.css">
+    <link rel="stylesheet" href="components/calendar/stilecalendario-v2.css">
     <link rel="icon" type="image/svg+xml" href="images/icon.svg">
 
 </head>
@@ -67,7 +71,7 @@
 
             <!--Chat Ai-->
             <div class="sezioni_laterali" id="chat-section">
-                <div class="ai-chat-container">
+                <div class="ai-chat-container agent-chat">
                     <div class="ai-chat-header">
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" class="ai-chat-header-icon"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"></path></svg>
@@ -78,7 +82,30 @@
                             <span>Attivo</span>
                         </div>
                     </div>
-                    <div id="ai-chat-messages" class="ai-chat-messages"></div>
+                    <div id="ai-chat-agent-toggle" class="agent-mode-switch" role="radiogroup" aria-label="Modalità della chat">
+                        <button type="button" id="ai-chat-mode-chat" class="agent-mode-switch__option is-active" role="radio" aria-checked="true" tabindex="0" data-mode="chat">Chat</button>
+                        <button type="button" id="ai-chat-mode-agent" class="agent-mode-switch__option" role="radio" aria-checked="false" tabindex="-1" data-mode="agent">
+                            <svg class="agent-mode-switch__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2L14.7 8.3L21 9.6L16.2 14L17.7 20.5L12 17L6.3 20.5L7.8 14L3 9.6L9.3 8.3L12 2Z"></path></svg>Agente
+                        </button>
+                    </div>
+                    <div id="agent-permission-notice" class="ui-notice ui-notice-warning agent-permission-notice" role="status" hidden>
+                        <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                        <span class="agent-permission-notice__body">
+                            <span class="agent-permission-notice__title">Accesso alle schede non disponibile</span>
+                            <span class="agent-permission-notice__text">L'agente può rispondere, ma non può leggere le schede nel contesto finché non abiliti l'accesso.</span>
+                        </span>
+                        <button type="button" class="ui-notice-action agent-permission-notice__action">Abilita accesso schede</button>
+                    </div>
+                    <div id="ai-chat-messages" class="ai-chat-messages">
+                        <div id="agent-confirm-host" class="agent-confirm-host"></div>
+                    </div>
+                    <div id="agent-context-bar" class="agent-context-bar" hidden>
+                        <button type="button" id="agent-attach-tab" class="agent-attach-btn" title="Allega la scheda attiva al contesto">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                            <span>Allega scheda</span>
+                        </button>
+                        <ul id="agent-chips" class="agent-chips" aria-label="Schede nel contesto dell'agente" hidden></ul>
+                    </div>
                     <div class="ai-chat-input-area">
                         <input id="ai-chat-input" class="ai-chat-input" type="text" placeholder="Scrivi un messaggio..." />
                         <button class="ai-chat-button" id="ai-chat-send-btn" title="Invia">
@@ -272,35 +299,42 @@
         <!--Sezione centrale-->
         <div class="centro">
             <!--To-do-->
-            <div class="sidebarcalendario open" id="sidebar">
-                    <button class="toggle-btn" id="toggleButton">☰</button>
-                    <div class="todo-container">
-                        <h1>To-Do</h1>
-                        
-                        <form class="todo-form" id="todoForm">
-                            <input 
-                                type="text" 
-                                class="todo-input" 
-                                id="todoInput" 
-                                placeholder="Aggiungi un nuovo to-do..."
-                                required
-                            >
-                            <button type="submit" class="add-button">+</button>
-                        </form>
-                
-                        <ul class="todo-list" id="todoList">
-                            <!-- I todo verranno inseriti qui dinamicamente -->
-                        </ul>
-                        
-                        <div id="emptyMessage" class="empty-message">
-                            Nessun to-do. Aggiungine uno nuovo!
-                        </div>
+            <aside id="sidebar" class="sidebarcalendario">
+                <div class="todo-container">
+                    <div class="todo-header">
+                        <h2 class="todo-title">To-Do</h2>
+                        <button type="button" id="toggleButton" class="toggle-btn" aria-expanded="true" aria-controls="sidebar" aria-label="Collassa To-Do">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+                        </button>
                     </div>
-            </div>
+
+                    <form id="todoForm" class="todo-form">
+                        <input type="text" id="todoInput" class="todo-input" placeholder="Aggiungi un nuovo to-do..." autocomplete="off" required>
+                        <button type="submit" class="add-button" aria-label="Aggiungi to-do">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                        </button>
+                    </form>
+
+                    <div class="ui-notice ui-notice-danger todo-notice" role="alert" hidden>
+                        <svg class="ui-notice__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                        <span class="ui-notice__text">Impossibile salvare i to-do. Le modifiche restano visibili solo in questa scheda.</span>
+                        <button type="button" class="ui-notice-action">Riprova</button>
+                    </div>
+
+                    <ul id="todoList" class="todo-list"></ul>
+
+                    <div id="emptyMessage" class="empty-message ui-empty-state" hidden>
+                        <svg class="ui-empty-state__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+                        <h3 class="ui-empty-state__title">Nessun to-do</h3>
+                        <p class="ui-empty-state__text">Aggiungi il primo to-do: comparirà qui in elenco.</p>
+                        <button type="button" class="ui-btn ui-btn--secondary ui-empty-state__action">Aggiungi il primo to-do</button>
+                    </div>
+                </div>
+            </aside>
             <!-- Resizer centrale tra To-Do e Calendario -->
-            <div id="resizer-todo" class="resizer-todo"></div>
+            <div id="resizer-todo" class="resizer-todo" aria-hidden="true"></div>
             <!--Calendario-->
-            <div class="calendar" id="calendar-container">
+            <div class="calendar calendar-app" id="calendar-container" style="flex: 1 1 0; min-width: 0;">
                 <!-- Fascia delle tab (pill-shape) -->
                 <div class="central-tabs-bar-wrapper" id="central-tabs-bar-wrapper" style="display: none;">
                     <div class="central-tabs-list" id="central-tabs-list">
@@ -316,39 +350,41 @@
                         <div class="central-tab-panel active" id="tab-panel-calendar">
                             <!-- Interfaccia Calendario (Sempre attiva con supporto Locale + Google) -->
                             <div id="calendar-app-container" class="calendar-app">
-                                <!-- Banner di stato sincronizzazione Google Calendar -->
-                                <div id="calendar-sync-banner" class="calendar-sync-banner" style="display: none;" role="status"></div>
-                                <!-- Area Principale Calendario -->
-                                <div class="calendar-main">
-                                    <!-- Header del Calendario -->
-                                    <div class="calendar-main-header">
-                                        <div class="calendar-nav-controls">
-                                            <button id="calendar-prev-btn" class="nav-arrow" title="Precedente">‹</button>
-                                            <button id="calendar-today-btn" class="today-btn">Oggi</button>
-                                            <button id="calendar-next-btn" class="nav-arrow" title="Successivo">›</button>
-                                            <div class="calendar-dropdown-container">
-                                                <button id="calendar-toggle-dropdown" class="calendars-dropdown-btn">Calendari ▾</button>
-                                                <div id="calendar-dropdown-list" class="calendar-dropdown-content" style="display: none;">
-                                                    <!-- Checkboxes popolati dinamicamente -->
-                                                </div>
+                                <div id="calendar-sync-banner" class="ui-notice calendar-sync-banner" role="status" hidden></div>
+                                <header class="calendar-header">
+                                    <div class="cal-nav">
+                                        <button type="button" id="calendar-prev-btn" class="cal-icon-btn cal-icon-btn--prev" aria-label="Periodo precedente">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6"/></svg>
+                                        </button>
+                                        <button type="button" id="calendar-today-btn" class="cal-today-btn">Oggi</button>
+                                        <button type="button" id="calendar-next-btn" class="cal-icon-btn cal-icon-btn--next" aria-label="Periodo successivo">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>
+                                        </button>
+                                        <div class="cal-dropdown">
+                                            <button type="button" id="calendar-toggle-dropdown" class="cal-dropdown__btn" aria-haspopup="true" aria-expanded="false" aria-label="Calendari">
+                                                <span class="cal-dropdown__label">Calendari</span>
+                                                <svg class="cal-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                                            </button>
+                                            <div id="calendar-dropdown-list" class="cal-dropdown-menu ui-scrollable" hidden>
+                                                <!-- Checkboxes popolati dinamicamente -->
                                             </div>
                                         </div>
-                                        <h2 id="calendar-title" class="calendar-period-title">Luglio 2026</h2>
-                                        <div class="calendar-view-selector-container">
-                                            <div class="calendar-view-selector">
-                                                <button class="view-btn" data-view="day">Giorno</button>
-                                                <button class="view-btn active" data-view="week">Settimana</button>
-                                                <button class="view-btn" data-view="month">Mese</button>
-                                                <div class="view-slider-bg"></div>
-                                            </div>
-                                        </div>
-                                        <button id="calendar-add-btn" class="add-event-btn" title="Nuovo Evento">+</button>
                                     </div>
+                                    <h2 id="calendar-title" class="cal-title">Calendario</h2>
+                                    <div class="view-switch" role="radiogroup" aria-label="Vista calendario" data-active-view="week">
+                                        <span class="view-switch__slider" aria-hidden="true"></span>
+                                        <button type="button" class="view-btn" data-view="day" role="radio" aria-checked="false">Giorno</button>
+                                        <button type="button" class="view-btn active" data-view="week" role="radio" aria-checked="true">Settimana</button>
+                                        <button type="button" class="view-btn" data-view="month" role="radio" aria-checked="false">Mese</button>
+                                    </div>
+                                    <button type="button" id="calendar-add-btn" class="cal-add-btn" aria-label="Nuovo evento">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+                                    </button>
+                                </header>
 
-                                    <!-- Griglia del Calendario -->
-                                    <div id="calendar-view-container" class="calendar-view-container">
-                                        <!-- Il contenuto del giorno, settimana o mese viene inserito qui -->
-                                    </div>
+                                <!-- Griglia del Calendario -->
+                                <div id="calendar-view-container" class="calendar-view">
+                                    <!-- Il contenuto del giorno, settimana o mese viene inserito qui -->
                                 </div>
                             </div>
                         </div>
@@ -405,85 +441,88 @@
                 </div>
 
                 <!-- Modale per Nuovo Evento -->
-                <div id="event-modal" class="event-modal" style="display: none;">
-                    <div class="event-modal-content">
-                        <span id="event-modal-close" class="event-close-btn">&times;</span>
-                        <h3>Nuovo Evento</h3>
-                        <form id="event-form">
-                            <div class="form-group">
-                                <label for="event-title">Titolo</label>
-                                <input type="text" id="event-title" placeholder="Aggiungi titolo" required>
-                            </div>
-                            <div class="form-group-row">
-                                <div class="form-group">
-                                    <label for="event-start-date">Data Inizio</label>
-                                    <input type="date" id="event-start-date" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="event-start-time">Ora Inizio</label>
-                                    <input type="time" id="event-start-time" required>
-                                </div>
-                            </div>
-                            <div class="form-group-row">
-                                <div class="form-group">
-                                    <label for="event-end-date">Data Fine</label>
-                                    <input type="date" id="event-end-date" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="event-end-time">Ora Fine</label>
-                                    <input type="time" id="event-end-time" required>
-                                </div>
-                            </div>
-                            <div class="form-group" id="event-calendar-select-group">
-                                <label for="event-calendar-select">Calendario</label>
-                                <select id="event-calendar-select" class="event-calendar-select">
-                                    <!-- Popolato dinamicamente da JS: Calendario Personale o Google -->
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label for="event-desc">Descrizione (Opzionale)</label>
-                                <textarea id="event-desc" rows="3" placeholder="Aggiungi descrizione"></textarea>
-                            </div>
-                            <div class="form-actions">
-                                <button type="button" id="event-cancel-btn" class="btn-cancel">Annulla</button>
-                                <button type="submit" class="btn-save">Salva</button>
-                            </div>
-                        </form>
+                <dialog id="event-modal" class="ui-dialog calendar-dialog">
+                    <div class="ui-dialog__header">
+                        <h3 class="ui-dialog__title">Nuovo evento</h3>
+                        <button type="button" id="event-modal-close" class="ui-btn ui-btn--ghost ui-btn--icon cal-dialog-close" aria-label="Chiudi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                        </button>
                     </div>
-                </div>
+                    <form id="event-form" class="cal-event-form">
+                        <div class="ui-field cal-field">
+                            <label class="ui-field__label" for="event-title">Titolo</label>
+                            <input type="text" class="ui-input" id="event-title" required>
+                        </div>
+                        <div class="cal-form-row">
+                            <div class="ui-field cal-field">
+                                <label class="ui-field__label" for="event-start-date">Data inizio</label>
+                                <input type="date" class="ui-input" id="event-start-date" required>
+                            </div>
+                            <div class="ui-field cal-field">
+                                <label class="ui-field__label" for="event-start-time">Ora inizio</label>
+                                <input type="time" class="ui-input" id="event-start-time" required>
+                            </div>
+                        </div>
+                        <div class="cal-form-row">
+                            <div class="ui-field cal-field">
+                                <label class="ui-field__label" for="event-end-date">Data fine</label>
+                                <input type="date" class="ui-input" id="event-end-date" required>
+                            </div>
+                            <div class="ui-field cal-field">
+                                <label class="ui-field__label" for="event-end-time">Ora fine</label>
+                                <input type="time" class="ui-input" id="event-end-time" required>
+                                <p class="ui-field__error" id="event-end-time-error" hidden></p>
+                            </div>
+                        </div>
+                        <div class="ui-field cal-field">
+                            <label class="ui-field__label" for="event-calendar-select">Calendario</label>
+                            <select class="ui-select" id="event-calendar-select">
+                                <!-- Popolato dinamicamente da JS: Calendario Personale o Google -->
+                            </select>
+                        </div>
+                        <div class="ui-field cal-field">
+                            <label class="ui-field__label" for="event-description">Descrizione (opzionale)</label>
+                            <textarea class="ui-input" id="event-description" rows="3" placeholder="Aggiungi descrizione"></textarea>
+                        </div>
+                        <div class="ui-dialog__actions cal-dialog__actions">
+                            <button type="button" id="event-cancel-btn" class="ui-btn ui-btn--secondary">Annulla</button>
+                            <button type="submit" class="ui-btn ui-btn--primary ui-btn--lg">Salva</button>
+                        </div>
+                    </form>
+                </dialog>
 
                 <!-- Modale per Dettagli ed Eliminazione Evento -->
-                <div id="event-detail-modal" class="event-modal" style="display: none;">
-                    <div class="event-modal-content">
-                        <span id="event-detail-close" class="event-close-btn">&times;</span>
-                        <div class="event-detail-header">
-                            <span id="event-detail-dot" class="event-detail-dot"></span>
-                            <h3 id="event-detail-title" style="margin: 0; word-break: break-word;">Dettagli Evento</h3>
+                <dialog id="event-detail-modal" class="ui-dialog calendar-dialog">
+                    <div class="cal-detail-header">
+                        <span id="event-detail-dot" class="cal-detail-dot" aria-hidden="true"></span>
+                        <h3 id="event-detail-title" class="ui-dialog__title cal-detail-title">Dettagli evento</h3>
+                        <button type="button" id="event-detail-close" class="ui-btn ui-btn--ghost ui-btn--icon cal-dialog-close" aria-label="Chiudi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                        </button>
+                    </div>
+                    <div class="cal-detail-body">
+                        <div class="cal-detail-row">
+                            <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+                            <span id="event-detail-date" class="cal-detail-text"></span>
                         </div>
-                        <div class="event-detail-body">
-                            <div class="event-detail-row">
-                                <span class="event-detail-icon">📅</span>
-                                <span id="event-detail-date" class="event-detail-text"></span>
-                            </div>
-                            <div class="event-detail-row" id="event-detail-time-row">
-                                <span class="event-detail-icon">🕐</span>
-                                <span id="event-detail-time" class="event-detail-text"></span>
-                            </div>
-                            <div class="event-detail-row">
-                                <span class="event-detail-icon">📆</span>
-                                <span id="event-detail-calendar" class="event-detail-text"></span>
-                            </div>
-                            <div class="event-detail-row" id="event-detail-desc-row" style="display: none;">
-                                <span class="event-detail-icon">📝</span>
-                                <span id="event-detail-desc" class="event-detail-text"></span>
-                            </div>
+                        <div class="cal-detail-row" id="event-detail-time-row" hidden>
+                            <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                            <span id="event-detail-time" class="cal-detail-text"></span>
                         </div>
-                        <div class="form-actions" style="margin-top: 20px; justify-content: space-between;">
-                            <button type="button" id="event-delete-btn" class="btn-delete">Elimina evento</button>
-                            <button type="button" id="event-detail-close-btn" class="btn-cancel">Chiudi</button>
+                        <div class="cal-detail-row">
+                            <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+                            <span id="event-detail-calendar" class="cal-detail-text"></span>
+                        </div>
+                        <div class="cal-detail-row" id="event-detail-desc-row" hidden>
+                            <span class="cal-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" focusable="false"><path d="M5 5h14M5 10h14M5 15h9"/></svg></span>
+                            <span id="event-detail-desc" class="cal-detail-text cal-detail-desc"></span>
                         </div>
                     </div>
-                </div>
+                    <div class="ui-dialog__actions cal-dialog__actions cal-dialog__actions--spread">
+                        <button type="button" id="event-delete-btn" class="ui-btn cal-btn-delete">Elimina evento</button>
+                        <button type="button" id="event-detail-close-btn" class="ui-btn ui-btn--secondary">Chiudi</button>
+                    </div>
+                </dialog>
             </div>
         </div>
 
@@ -542,404 +581,9 @@
         </div>
     </footer>
 
-    <!-- Modale Impostazioni -->
+    <!-- Modale Impostazioni (contenuto generato dallo schema in settings-schema.js) -->
     <div id="settings-modal" class="modal">
-        <div class="modal-content">
-            <span class="close-btn" id="settings-close">&times;</span>
-            
-            <!-- Sidebar sinistra per menu verticale -->
-            <div class="settings-sidebar">
-                <h3>Impostazioni</h3>
-                <button class="tab-btn active" data-tab="tab-widgets">Widget Sinistra</button>
-                <button class="tab-btn" data-tab="tab-centro">Colonna Centrale</button>
-                <button class="tab-btn" data-tab="tab-spotify">Spotify</button>
-                <button class="tab-btn" data-tab="tab-calendar">Google Calendar</button>
-                <button class="tab-btn" data-tab="tab-searchbar">Barra di ricerca</button>
-                <button class="tab-btn" data-tab="tab-backup">Backup</button>
-                <button class="tab-btn" data-tab="tab-version">Versione</button>
-            </div>
-            
-            <!-- Area contenuto a destra -->
-            <div class="settings-content-area">
-                <h2>Impostazioni Globali</h2>
-                
-                <!-- Contenuto Tab Widget Sinistra -->
-                <div id="tab-widgets" class="tab-content active">
-                    <div class="settings-group" style="margin-bottom: 25px;">
-                        <div class="switch-container">
-                            <span class="switch-label">Widget Meteo</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-weather-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                        
-                        <div id="settings-weather-details" class="nested-settings">
-                            <div class="settings-group">
-                                <label for="settings-weather-key">OpenWeatherMap API Key</label>
-                                <input type="password" id="settings-weather-key" placeholder="Inserisci la chiave OpenWeatherMap">
-                            </div>
-                            
-                            <div class="settings-group-row">
-                                <div class="settings-group">
-                                    <label for="settings-weather-lat">Latitudine</label>
-                                    <input type="text" id="settings-weather-lat" placeholder="es. 38.100470">
-                                </div>
-                                <div class="settings-group">
-                                    <label for="settings-weather-lon">Longitudine</label>
-                                    <input type="text" id="settings-weather-lon" placeholder="es. 13.353646">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="settings-group">
-                        <div class="switch-container">
-                            <span class="switch-label">Widget Chat AI</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-chat-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                        
-                        <div id="settings-chat-details" class="nested-settings">
-                            <div class="settings-group">
-                                <label for="settings-profile-name">Nome profilo (usato dalla chat AI)</label>
-                                <input type="text" id="settings-profile-name" placeholder="es. Mario" maxlength="30">
-                            </div>
-                            <div class="settings-group">
-                                <label for="settings-chat-provider">Provider AI</label>
-                                <select id="settings-chat-provider" class="settings-select">
-                                    <option value="openai">OpenAI (ChatGPT)</option>
-                                    <option value="gemini">Google Gemini (OpenAI compatibile)</option>
-                                    <option value="deepseek">DeepSeek</option>
-                                    <option value="openrouter">OpenRouter</option>
-                                    <option value="groq">Groq</option>
-                                    <option value="ollama">Ollama (Locale: localhost:11434)</option>
-                                    <option value="custom">Personalizzato</option>
-                                </select>
-                            </div>
-                            <div class="settings-group">
-                                <label for="settings-chat-endpoint">Endpoint API (OpenAI compatibile)</label>
-                                <input type="text" id="settings-chat-endpoint" placeholder="https://api.openai.com/v1">
-                            </div>
-                            <div class="settings-group">
-                                <label for="settings-chat-key">API Key</label>
-                                <input type="password" id="settings-chat-key" placeholder="Inserisci la chiave API (es. sk-... o AIzaSy...)">
-                            </div>
-                            
-                            <div class="settings-group">
-                                <label for="settings-chat-model">Modello</label>
-                                <input type="text" id="settings-chat-model" placeholder="es. gpt-4o-mini" list="chat-models-datalist">
-                                <datalist id="chat-models-datalist">
-                                    <option value="gpt-4o-mini">
-                                    <option value="gpt-4o">
-                                    <option value="gemini-2.0-flash">
-                                    <option value="gemini-1.5-flash">
-                                    <option value="deepseek-chat">
-                                    <option value="deepseek-reasoner">
-                                    <option value="llama-3.3-70b-versatile">
-                                </datalist>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Widget Timer Pomodoro -->
-                    <div class="settings-group" style="margin-top: 25px;">
-                        <div class="switch-container">
-                            <span class="switch-label">Timer Pomodoro</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-pomodoro-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Widget Conti alla Rovescia -->
-                    <div class="settings-group" style="margin-top: 25px;">
-                        <div class="switch-container">
-                            <span class="switch-label">Conti alla Rovescia</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-countdown-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Widget Monitor Sistema -->
-                    <div class="settings-group" style="margin-top: 25px;">
-                        <div class="switch-container">
-                            <span class="switch-label">Monitor Sistema</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-sysmonitor-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Widget Prezzi Stocks -->
-                    <div class="settings-group" style="margin-top: 25px;">
-                        <div class="switch-container">
-                            <span class="switch-label">Prezzi Stocks & Crypto</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-stocks-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Widget Convertitore Unità -->
-                    <div class="settings-group" style="margin-top: 25px; margin-bottom: 25px;">
-                        <div class="switch-container">
-                            <span class="switch-label">Convertitore Unità</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-converter-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Contenuto Tab Spotify -->
-                <div id="tab-spotify" class="tab-content">
-                    <div class="switch-container">
-                        <span class="switch-label">Attiva Spotify</span>
-                        <label class="switch-input-wrapper">
-                            <input type="checkbox" id="settings-spotify-enabled">
-                            <span class="switch-slider"></span>
-                        </label>
-                    </div>
-
-                    <div id="settings-spotify-details" class="nested-settings">
-                        <div class="settings-group">
-                            <label for="settings-spotify-client-id">Spotify Client ID</label>
-                            <input type="password" id="settings-spotify-client-id" placeholder="Inserisci lo Spotify Client ID">
-                        </div>
-                        <div class="settings-group">
-                            <label for="settings-spotify-redirect-uri">Spotify Redirect URI (da copiare in Spotify Dev Console)</label>
-                            <input type="text" id="settings-spotify-redirect-uri" readonly style="background-color: #222; color: #888; border: 1px solid #333; cursor: pointer; font-family: monospace; font-size: 11px;" title="Clicca per copiare">
-                        </div>
-                        <div class="settings-group" id="settings-spotify-disconnect-container" style="display: none;">
-                            <button id="disconnect-spotify-btn" class="cancel-edit-btn" style="width: 100%; margin-top: 10px; border: 1px solid #e91429; color: #e91429; background: none; border-radius: 4px; padding: 6px; cursor: pointer;">Scollega account Spotify</button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Contenuto Tab Google Calendar -->
-                <div id="tab-calendar" class="tab-content">
-                    <div class="settings-group">
-                        <label for="settings-google-client-id">Google Client ID</label>
-                        <input type="password" id="settings-google-client-id" placeholder="Inserisci il Google Client ID">
-                        <p style="margin: 6px 0 0; font-size: 11px; color: #888; line-height: 1.5;">
-                            Crea un OAuth Client ID di tipo <strong>Applicazione web</strong> in Google Cloud Console.
-                            L'ID dell'estensione è stabile grazie alla chiave <code>key</code> nel manifest.
-                        </p>
-                    </div>
-                    <div class="settings-group">
-                        <label for="settings-google-client-secret">Google Client Secret</label>
-                        <input type="password" id="settings-google-client-secret" placeholder="Inserisci il Google Client Secret (GOCSPX-...)">
-                        <p style="margin: 6px 0 0; font-size: 11px; color: #888; line-height: 1.5;">
-                            Copia il <strong>Secret client</strong> dalla pagina del tuo Client ID in Google Cloud Console.
-                        </p>
-                    </div>
-                    <div class="settings-group">
-                        <label for="settings-google-redirect-uri">Google Redirect URI (da copiare in Google Cloud Console)</label>
-                        <input type="text" id="settings-google-redirect-uri" readonly style="background-color: #222; color: #888; border: 1px solid #333; cursor: pointer; font-family: monospace; font-size: 11px;" title="Clicca per copiare">
-                    </div>
-                    <div class="settings-group" id="settings-google-disconnect-container" style="display: none;">
-                        <button id="disconnect-google-btn" class="cancel-edit-btn" style="width: 100%; margin-top: 10px; border: 1px solid #e91429; color: #e91429; background: none; border-radius: 4px; padding: 6px; cursor: pointer;">Scollega account Google Calendar</button>
-                    </div>
-                </div>
-
-                <!-- Contenuto Tab Colonna Centrale -->
-                <div id="tab-centro" class="tab-content">
-                    <h3 style="margin: 0 0 15px 0; font-size: 15px; color: #e6e6e6;">Visualizzazione Tab Colonna Centrale</h3>
-                    <div class="settings-group" style="margin-bottom: 25px;">
-                        <div class="switch-container">
-                            <span class="switch-label">Calendario</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-tab-calendar-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                        <div class="switch-container">
-                            <span class="switch-label">Notizie (RSS)</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-tab-rss-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                        <div class="switch-container">
-                            <span class="switch-label">Giochino</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-tab-game-enabled">
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <h3 style="margin: 0 0 5px 0; font-size: 15px; color: #e6e6e6;">Siti Web Personalizzati (IFrame)</h3>
-                    <p style="font-size: 11px; color: #888; margin: 0 0 15px 0; line-height: 1.4;">
-                        Aggiungi siti esterni da mostrare come tab. <em>Nota: molti siti non consentono l'inquadramento (iframe) per motivi di sicurezza (es. Google, YouTube, GitHub).</em>
-                    </p>
-                    <div class="settings-group">
-                        <div class="iframe-manager-list" id="iframe-sites-list">
-                            <!-- Popolato da JS -->
-                        </div>
-                        <div class="add-iframe-form-row">
-                            <input type="text" id="new-iframe-name" placeholder="Nome Tab (es. Wikipedia)">
-                            <input type="text" id="new-iframe-url" placeholder="URL (es. https://it.m.wikipedia.org)">
-                            <button type="button" class="add-link-btn" id="add-iframe-btn">Aggiungi</button>
-                        </div>
-                    </div>
-
-                    <h3 style="margin: 25px 0 5px 0; font-size: 15px; color: #e6e6e6;">Gestione Feed RSS</h3>
-                    <p style="font-size: 11px; color: #888; margin: 0 0 15px 0; line-height: 1.4;">
-                        Aggiungi o rimuovi feed RSS da visualizzare nella scheda Notizie.
-                    </p>
-                    <div class="settings-group">
-                        <div class="rss-manager-list" id="rss-feeds-list">
-                            <!-- Popolato da JS -->
-                        </div>
-                        <div class="add-rss-form-row">
-                            <input type="text" id="new-rss-name" placeholder="Nome Feed (es. ANSA)">
-                            <input type="text" id="new-rss-url" placeholder="URL Feed RSS">
-                            <button type="button" class="add-link-btn" id="add-rss-btn">Aggiungi</button>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Contenuto Tab Barra di ricerca -->
-                <div id="tab-searchbar" class="tab-content">
-                    <h3 style="margin: 0 0 15px 0; font-size: 15px; color: #e6e6e6;">Motore di Ricerca Standard</h3>
-                    <div class="settings-group" style="margin-bottom: 25px;">
-                        <label for="settings-default-search-engine" style="display: block; margin-bottom: 8px; font-size: 13px; color: #ccc;">Seleziona il motore di ricerca predefinito</label>
-                        <select id="settings-default-search-engine" class="settings-select">
-                            <option value="google">Google</option>
-                            <option value="bing">Bing</option>
-                            <option value="duckduckgo">DuckDuckGo</option>
-                            <option value="brave">Brave Search</option>
-                            <option value="ecosia">Ecosia</option>
-                            <option value="yahoo">Yahoo</option>
-                        </select>
-                    </div>
-
-                    <h3 style="margin: 25px 0 15px 0; font-size: 15px; color: #e6e6e6;">Ricerca AI (Perplexity)</h3>
-                    <div class="settings-group">
-                        <div class="switch-container">
-                            <span class="switch-label">Abilita pulsante Ricerca AI nella barra</span>
-                            <label class="switch-input-wrapper">
-                                <input type="checkbox" id="settings-ai-search-enabled" checked>
-                                <span class="switch-slider"></span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Contenuto Tab Backup -->
-                <div id="tab-backup" class="tab-content">
-                    <h3 style="margin: 0 0 5px 0; font-size: 15px; color: #e6e6e6;">Salvataggio e Ripristino Impostazioni</h3>
-                    <p style="font-size: 11px; color: #888; margin: 0 0 20px 0; line-height: 1.4;">
-                        Esporta tutte le preferenze, le chiavi API, le configurazioni dei widget e i tuoi link/categorie personalizzate in un file JSON per averne una copia di backup o sincronizzarle su un altro PC.
-                    </p>
-                    
-                    <div class="settings-group" style="display: flex; flex-direction: column; gap: 15px; margin-bottom: 25px;">
-                        <div class="backup-action-card">
-                            <h4>Esporta Impostazioni</h4>
-                            <p>
-                                Scarica un file di backup (.json) contenente tutte le tue impostazioni correnti.
-                            </p>
-                            <button type="button" class="save-btn" id="export-settings-btn" style="width: auto; background-color: #1DB954;">Esporta Backup</button>
-                        </div>
-                        
-                        <div class="backup-action-card">
-                            <h4>Importa Impostazioni</h4>
-                            <p>
-                                Carica un file di backup (.json) precedentemente esportato. <strong style="color: #e91429;">Attenzione: le impostazioni attuali verranno completamente sovrascritte.</strong>
-                            </p>
-                            <div style="display: flex; gap: 10px; align-items: center;">
-                                <input type="file" id="import-settings-file" accept=".json" style="display: none;">
-                                <button type="button" class="save-btn" id="import-settings-btn-trigger" style="width: auto; background-color: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);">Seleziona File JSON</button>
-                                <span id="import-filename-display" class="backup-file-display">Nessun file selezionato</span>
-                            </div>
-                            <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
-                                <button type="button" class="save-btn" id="import-settings-btn" style="width: auto; background-color: #e91429; display: none;">Carica e Applica</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Contenuto Tab Versione -->
-                <div id="tab-version" class="tab-content">
-                    <h3 style="margin: 0 0 5px 0; font-size: 15px; color: #e6e6e6;">Versione Installata</h3>
-                    <p style="font-size: 11px; color: #888; margin: 0 0 15px 0; line-height: 1.4;">
-                        Controlla se su GitHub è disponibile una versione più recente del tuo Custom New Tab.
-                    </p>
-
-                    <div class="settings-group" style="margin-bottom: 25px;">
-                        <div class="backup-action-card">
-                            <div class="version-headline">
-                                <span class="version-label">Versione in uso</span>
-                                <span id="version-current" class="version-number">v?</span>
-                            </div>
-                            <div class="version-headline" style="margin-top: 10px;">
-                                <span class="version-label">Stato</span>
-                                <span id="version-status" class="version-badge version-badge-stale">In verifica...</span>
-                            </div>
-                            <p id="version-status-detail" class="version-meta">Contattando GitHub...</p>
-                            <div class="version-actions">
-                                <button type="button" class="save-btn" id="check-updates-btn" style="width: auto;">Verifica ora</button>
-                                <button type="button" class="save-btn" id="download-zip-btn" style="width: auto; display: none; background-color: #ffb020; box-shadow: 0 4px 12px rgba(255, 176, 32, 0.3);">Scarica nuova versione</button>
-                            </div>
-                        </div>
-
-                        <p class="settings-help-text" style="margin-top: 12px;">
-                            Per aggiornare: clicca <strong>Scarica nuova versione</strong>, estrai lo ZIP in una cartella e
-                            apri <code>chrome://extensions</code> -> attiva la <strong>Modalità sviluppatore</strong> ->
-                            <strong>Carica estensione non pacchettizzata</strong> -> seleziona la cartella <code>src</code> estratta.
-                            Le tue impostazioni sono salvate nel browser e non andranno perse.
-                        </p>
-                    </div>
-
-                    <div class="settings-group">
-                        <div class="backup-action-card version-star-card">
-                            <div class="version-star-head">
-                                <span class="version-star-icon" aria-hidden="true">★</span>
-                                <div>
-                                    <h4 style="margin: 0 0 4px 0;">Ti piace Custom New Tab?</h4>
-                                    <p style="margin: 0;">Lascia una stella su GitHub: aiuta chi cerca un'alternativa alla nuova scheda di Chrome a trovarla.</p>
-                                </div>
-                            </div>
-                            <div class="version-actions" style="margin-top: 15px;">
-                                <button type="button" class="version-btn-star" id="github-star-btn">Metti una stella ★</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <h3 style="margin: 25px 0 5px 0; font-size: 15px; color: #e6e6e6;">Repository GitHub</h3>
-                    <p style="font-size: 11px; color: #888; margin: 0 0 15px 0; line-height: 1.4;">
-                        Il codice sorgente è open source (GPL-3.0). Contributions, segnalazioni di bug e crash sono benvenuti.
-                    </p>
-
-                    <div class="settings-group">
-                        <div class="backup-action-card">
-                            <h4>Loreexe/NewTab</h4>
-                            <p>Dashboard personale per la nuova scheda del browser: chat AI, Spotify, Google Calendar, meteo, mercati, todo e molto altro.</p>
-                            <div class="version-actions">
-                                <button type="button" class="version-btn-secondary" id="github-repo-btn">Apri su GitHub</button>
-                                <button type="button" class="version-btn-secondary" id="github-issues-btn">Segnala un problema</button>
-                            </div>
-                            <p class="version-meta" style="margin-top: 12px;">Autore: Lorenzo Geraci &middot; Licenza GNU General Public License v3.0</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Pulsante Salva Globale in basso -->
-                <div class="save-settings-container" id="save-settings-container">
-                    <button id="save-settings-btn" class="save-btn">Salva Impostazioni</button>
-                </div>
-            </div>
-        </div>
+        <div class="modal-content" id="settings-modal-content"></div>
     </div>
 
     <!-- Modale Dialog per Modifica Link/Categoria in colonna destra -->
@@ -959,31 +603,7 @@
         </div>
     </div>
 
-    <!-- Collega i file JavaScript -->
-    <script src="shared/sanitize.js"></script>
-    <script src="shared/icons.js"></script>
-    <script src="shared/storage.js"></script>
-    <script src="shared/pkce.js"></script>
-    <script src="shared/oauth.js"></script>
-    <script src="shared/net.js"></script>
-    <script src="shared/defaults.js"></script>
-    <script src="shared/script.js"></script> 
-    <script src="components/spotify/spotify.js"></script>
-    <script src="components/meteo/meteo.js"></script>
-    <script src="components/searchbar/barradiricerca.js"></script>
-    <script src="components/clock/orologio.js"></script>
-    <script src="components/calendar/calendario.js"></script>
-    <script src="components/todo/todo.js"></script>
-    <script src="components/chat/chat.js"></script>
-    <script src="components/settings/link_defaults.js"></script>
-    <script src="components/settings/impostazioni.js"></script>
-    <script src="components/settings/aggiornamenti.js"></script>
-    <script src="components/pomodoro/pomodoro.js"></script>
-    <script src="components/countdown/countdown.js"></script>
-    <script src="components/sysmonitor/sysmonitor.js"></script>
-    <script src="components/stocks/stocks.js"></script>
-    <script src="components/converter/converter.js"></script>
-    <script src="components/central-tabs/dino-game.js"></script>
-    <script src="components/central-tabs/central-tabs.js"></script>
+    <!-- Entry point modulare (ES Modules nativi, nessun bundler) -->
+    <script type="module" src="app/bootstrap.js"></script>
 </body>
 </html>

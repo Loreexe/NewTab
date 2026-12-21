@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Feed Atom di prova</title>
+  <id>https://example.invalid/atom/feed</id>
+  <updated>2026-12-21T10:00:00Z</updated>
+  <link rel="self" href="https://example.invalid/atom/feed"/>
+  <author>
+    <name>Redazione di prova</name>
+  </author>
+  <entry>
+    <title>Primo articolo Atom</title>
+    <id>https://example.invalid/atom/1</id>
+    <link rel="alternate" href="https://example.invalid/atom/1"/>
+    <updated>2026-12-21T09:00:00Z</updated>
+    <published>2026-12-21T08:45:00Z</published>
+    <summary>Riassunto del primo articolo Atom.</summary>
+  </entry>
+  <entry>
+    <title>Secondo articolo Atom: mercati &amp; tecnologia</title>
+    <id>https://example.invalid/atom/2</id>
+    <link rel="alternate" href="https://example.invalid/atom/2"/>
+    <updated>2026-12-20T08:00:00Z</updated>
+    <summary>Riassunto del secondo articolo Atom.</summary>
+  </entry>
+</feed>

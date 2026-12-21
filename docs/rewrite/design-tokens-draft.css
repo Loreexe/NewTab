@@ -1,0 +1,193 @@
+/* ==========================================================================
+   design-tokens-draft.css — BOZZA Fase 0 (riscrittura v2)
+   --------------------------------------------------------------------------
+   Custom properties proposte per Calendario, Todo e UI agente chat.
+   NON collegato a src/: nessun <link> lo carica. Da integrare in
+   src/shared/style.css solo dopo approvazione del brief
+   (docs/rewrite/design-brief.md, §3).
+   Convenzioni: prefisso funzionale (--color-*, --surface-*, --text-*),
+   valori su superficie dark #171717 verificati per contrasto WCAG AA
+   dove indicato nel brief.
+   ========================================================================== */
+
+:root {
+  /* --- Tipografia ------------------------------------------------------- */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas,
+               "Courier New", monospace;
+
+  --text-caption: 0.6875rem;   /* 11px — solo meta maiuscole con tracking */
+  --text-small: 0.75rem;       /* 12px — ore, meta, chip */
+  --text-body-sm: 0.8125rem;   /* 13px — titoli pill, chat, dettagli */
+  --text-body: 0.875rem;       /* 14px — base liste/form */
+  --text-title: 1rem;          /* 16px — titoli pannello */
+  --leading-tight: 1.3;
+  --leading-normal: 1.45;
+  --tracking-wide: 0.06em;     /* label maiuscole (caption) */
+  --tabular-nums: tabular-nums; /* da applicare con font-variant-numeric */
+
+  /* Pesi ammessi: 400 normal, 500 medium, 600 semibold, 700 bold */
+
+  /* --- Superfici e bordi ------------------------------------------------ */
+  --color-bg: #171717;
+  --surface-panel: rgba(28, 28, 30, 0.72);
+  --surface-panel-solid: #212123;      /* modali, dropdown, tooltip, toast */
+  --surface-card: rgba(255, 255, 255, 0.04);
+  --surface-card-hover: rgba(255, 255, 255, 0.07);
+  --surface-card-active: rgba(255, 255, 255, 0.10);
+  --surface-input: rgba(255, 255, 255, 0.06);
+  --surface-overlay: rgba(10, 10, 12, 0.65);
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-input: #3d3d42;
+
+  /* --- Testo -------------------------------------------------------------
+     Pavimenti su --color-bg: --text-secondary 8.55:1, --text-muted 6.37:1.
+     Non scendere sotto --text-muted per testi informativi <14px.        */
+  --text-primary: #f4f4f5;
+  --text-secondary: #b3b3b3;
+  --text-muted: #9a9a9a;
+  --text-disabled: rgba(255, 255, 255, 0.38); /* solo disabilitati/decoro */
+
+  /* --- Accento di marca (verde esistente, invariato) ---------------------
+     Testo sopra i pieni: SEMPRE scuro (--on-accent 7.33:1 su #1db954);
+     il bianco su #1db954 è 2.59:1 e non supera WCAG AA.                  */
+  --color-accent: #1db954;
+  --color-accent-hover: #1ed760;
+  --color-accent-text: #1ed760;        /* accento come testo su bg scuro */
+  --on-accent: #07130b;
+  --color-accent-soft: rgba(29, 185, 84, 0.14);
+  --accent-glow: 0 4px 12px rgba(29, 185, 84, 0.30); /* solo hover primaria */
+
+  /* --- Oggi / calendari --------------------------------------------------
+     --color-today sostituisce #4285f4 per il pallino "oggi"
+     (bianco su #4285f4 = 3.56:1; bianco su #2563eb = 5.17:1).
+     #4285f4 resta solo come colore di riserva per-calendario.            */
+  --color-today: #2563eb;
+  --on-today: #ffffff;
+  --today-tint: rgba(66, 133, 244, 0.08);
+  --calendar-default: #4285f4;
+
+  /* Pill evento: --event-color è impostato dal renderer sul singolo
+     evento (colore del suo calendario). color-mix su bg scuro mantiene
+     il testo bianco leggibile per qualsiasi colore sorgente tipico. */
+  --event-color: var(--calendar-default);
+  --event-fill: color-mix(in srgb, var(--event-color) 18%, transparent);
+  --event-edge: var(--event-color);
+
+  /* --- Semantici --------------------------------------------------------- */
+  --color-info: #8ab4ff;               /* link su scuro: 8.58:1 */
+  --color-danger: #e91429;             /* pieno: bianco sopra = 4.57:1 */
+  --color-danger-text: #ff7a85;        /* testo/icona pericolo su scuro: 7.15:1 */
+  --color-danger-soft: rgba(233, 20, 41, 0.14);
+  --color-warning: #f5c542;
+  --on-warning: #1a1405;
+  --color-warning-soft: rgba(245, 197, 66, 0.12);
+  --color-success: #34d399;
+  --on-success: #06130d;
+  --color-success-soft: rgba(52, 211, 153, 0.14);
+  --color-now: #ff6b6b;                /* linea "ora corrente" */
+
+  /* --- Focus ring (unico, :focus-visible) --------------------------------
+     Su superfici opache sostituire --color-bg con --surface-panel-solid. */
+  --focus-ring-color: #8ab4ff;
+  --focus-ring: 0 0 0 2px var(--color-bg),
+                0 0 0 4px var(--focus-ring-color);
+
+  /* --- Spaziature (scala 4) ---------------------------------------------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* --- Radius ------------------------------------------------------------ */
+  --radius-xs: 4px;        /* checkbox, dot */
+  --radius-sm: 6px;        /* pill eventi, bottoni piccoli */
+  --radius-md: 8px;        /* input, item Todo, card piccole */
+  --radius-lg: 12px;       /* card, dropdown, modali */
+  --radius-xl: 16px;       /* pannelli dashboard */
+  --radius-pill: 999px;    /* segmented, chip, input chat */
+  --radius-circle: 50%;
+
+  /* --- Ombre / elevazione ------------------------------------------------- */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.20);   /* pannelli */
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.45);   /* dropdown, popover, toast */
+  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.55);  /* modali, tooltip, card conferma */
+
+  /* --- Controlli e dimensioni ricorrenti ----------------------------------- */
+  --control-h: 32px;
+  --control-h-lg: 36px;
+  --icon-btn: 32px;
+  --icon-btn-sm: 28px;             /* solo frecce nav header denso */
+  --icon-size: 16px;
+  --icon-size-sm: 14px;
+  --list-row-min-h: 40px;          /* item Todo */
+
+  /* Calendario */
+  --cal-hour-h: 40px;
+  --cal-gutter: 48px;
+  --cal-gutter-narrow: 32px;
+  --cal-pill-min-h: 28px;
+
+  /* Todo */
+  --todo-width: 240px;
+  --todo-width-min: 180px;
+  --todo-width-max: 320px;
+  --todo-collapsed: 36px;
+
+  /* Chat agente */
+  --chat-chip-max-w: 160px;
+  --chat-bubble-max-w: 85%;
+
+  /* Scrollbar sottili (liste dense, dropdown) */
+  --scrollbar-w: 6px;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+
+  /* Z-index proposti: ricontrollare contro gli stacking context reali */
+  --z-popover: 60;
+  --z-modal: 100;
+  --z-tooltip: 200;
+  --z-toast: 300;
+
+  /* --- Motion ------------------------------------------------------------- */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-panel: 320ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* --- Breakpoint informativi ----------------------------------------------
+     NON utilizzabili dentro @media (le custom property non sono ammesse
+     nelle media query): servono a container query sulla colonna, scritti
+     a mano in implementazione. Valori nel brief §4.6: 480 / 320 / 200px.   */
+  --bp-wide: 480px;
+  --bp-medium: 320px;
+  --bp-narrow: 200px;
+
+  /* --- Alias legacy (incubazione migrazione) --------------------------------
+     Mantengono i nomi oggi usati dagli altri widget finché non migrano.
+     --surface-subtle resta al valore attuale: in v2 va sostituito da
+     --surface-card / --border-subtle (non usarlo nei componenti nuovi). */
+  --accent: var(--color-accent);
+  --accent-bright: var(--color-accent-hover);
+  --accent-rgb: 29, 185, 84;
+  --surface-subtle: rgba(255, 255, 255, 0.05);
+}
+
+/* --- Movimento ridotto -----------------------------------------------------
+   Annulla le durate: i cambi stato restano comunicati da testo/icona,
+   mai dal solo movimento (brief §3.6).                                     */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0.01ms;
+    --duration-base: 0.01ms;
+    --duration-panel: 0.01ms;
+  }
+}

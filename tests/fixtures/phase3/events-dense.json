@@ -1,0 +1,156 @@
+[
+  {
+    "id": "evt-lun-riunione-team",
+    "summary": "Riunione team settimanale",
+    "description": "Allineamento sulle priorità della settimana e sui blocchi aperti.",
+    "location": "Sala riunioni · Piano 2",
+    "start": { "dateTime": "2026-03-09T09:00:00+01:00" },
+    "end": { "dateTime": "2026-03-09T10:00:00+01:00" }
+  },
+  {
+    "id": "evt-lun-review-sprint",
+    "summary": "Review sprint con il cliente",
+    "description": "Demo delle funzionalità completate e raccolta feedback.",
+    "start": { "dateTime": "2026-03-09T09:30:00+01:00" },
+    "end": { "dateTime": "2026-03-09T11:00:00+01:00" }
+  },
+  {
+    "id": "evt-mar-workshop-design",
+    "summary": "Workshop design system",
+    "description": "Definizione dei token colore e dei componenti base.",
+    "location": "Aula formazione",
+    "start": { "dateTime": "2026-03-10T14:00:00+01:00" },
+    "end": { "dateTime": "2026-03-10T15:30:00+01:00" }
+  },
+  {
+    "id": "evt-mar-sync-design",
+    "summary": "Sync rapido design",
+    "start": { "dateTime": "2026-03-10T14:30:00+01:00" },
+    "end": { "dateTime": "2026-03-10T15:00:00+01:00" }
+  },
+  {
+    "id": "evt-mar-revisione-ui",
+    "summary": "Revisione componenti UI",
+    "description": "Controllo degli stati hover, focus e disabled.",
+    "location": "Studio grafico",
+    "start": { "dateTime": "2026-03-10T14:45:00+01:00" },
+    "end": { "dateTime": "2026-03-10T16:30:00+01:00" }
+  },
+  {
+    "id": "evt-mer-standup",
+    "summary": "Standup mattutino",
+    "start": { "dateTime": "2026-03-11T08:15:00+01:00" },
+    "end": { "dateTime": "2026-03-11T08:30:00+01:00" }
+  },
+  {
+    "id": "evt-mer-pausa-caffe",
+    "summary": "Pausa caffè con Sara",
+    "location": "Bar sotto l'ufficio",
+    "start": { "dateTime": "2026-03-11T12:00:00+01:00" },
+    "end": { "dateTime": "2026-03-11T12:10:00+01:00" }
+  },
+  {
+    "id": "evt-gio-rilascio-fase-0",
+    "summary": "Rilascio fase 0",
+    "description": "Finestra di rilascio: monitorare i log e i backup.",
+    "start": { "date": "2026-03-12" },
+    "end": { "date": "2026-03-13" }
+  },
+  {
+    "id": "evt-gio-pranzo-team",
+    "summary": "Pranzo con il team",
+    "location": "Trattoria da Mario",
+    "start": { "dateTime": "2026-03-12T12:30:00+01:00" },
+    "end": { "dateTime": "2026-03-12T13:30:00+01:00" }
+  },
+  {
+    "id": "evt-gio-colloquio-backend",
+    "summary": "Colloquio candidato backend",
+    "description": "Focus su Node.js, test automatici e code review.",
+    "start": { "dateTime": "2026-03-12T16:00:00+01:00" },
+    "end": { "dateTime": "2026-03-12T17:00:00+01:00" }
+  },
+  {
+    "id": "evt-ven-daily",
+    "summary": "Daily standup",
+    "start": { "dateTime": "2026-03-13T09:00:00+01:00" },
+    "end": { "dateTime": "2026-03-13T09:15:00+01:00" }
+  },
+  {
+    "id": "evt-ven-demo-rewrite",
+    "summary": "Demo rewrite v2",
+    "description": "Presentazione dei risultati della fase 2.",
+    "location": "Sala demo",
+    "start": { "dateTime": "2026-03-13T10:00:00+01:00" },
+    "end": { "dateTime": "2026-03-13T11:30:00+01:00" }
+  },
+  {
+    "id": "evt-ven-call-hosting",
+    "summary": "Call con il fornitore hosting",
+    "start": { "dateTime": "2026-03-13T11:30:00+01:00" },
+    "end": { "dateTime": "2026-03-13T12:00:00+01:00" }
+  },
+  {
+    "id": "evt-ven-pranzo-veloce",
+    "summary": "Pranzo veloce",
+    "start": { "dateTime": "2026-03-13T13:00:00+01:00" },
+    "end": { "dateTime": "2026-03-13T13:45:00+01:00" }
+  },
+  {
+    "id": "evt-ven-revisione-pr",
+    "summary": "Revisione PR calendario",
+    "description": "Fix overlap e vista settimana.",
+    "start": { "dateTime": "2026-03-13T15:00:00+01:00" },
+    "end": { "dateTime": "2026-03-13T16:00:00+01:00" }
+  },
+  {
+    "id": "evt-ven-retrospettiva",
+    "summary": "Retrospettiva settimanale",
+    "start": { "dateTime": "2026-03-13T17:00:00+01:00" },
+    "end": { "dateTime": "2026-03-13T18:00:00+01:00" }
+  },
+  {
+    "id": "evt-ven-ponte-marzo",
+    "summary": "Ponte di marzo",
+    "description": "Giorni di ferie: rientro lunedì 16.",
+    "start": { "date": "2026-03-13" },
+    "end": { "date": "2026-03-16" }
+  },
+  {
+    "id": "evt-sab-migrazione-database",
+    "summary": "Migrazione completa del database di produzione, aggiornamento dei servizi interni e verifica finale di tutti i backup automatici",
+    "description": "Piano di migrazione su https://wiki.example.org/runbook/migrazione-db-2026 con rollback documentato. Sequenza prevista: dump completo, verifica integrità, switch del traffico, controllo dei job in coda e ripristino del primo backup disponibile in caso di anomalie. Contattare il team platform su #incidenti se i tempi superano le due ore.",
+    "location": "Datacenter · Sala server B",
+    "start": { "dateTime": "2026-03-14T10:00:00+01:00" },
+    "end": { "dateTime": "2026-03-14T12:00:00+01:00" }
+  },
+  {
+    "id": "evt-sab-turno-notte",
+    "summary": "Turno di guardia notturno",
+    "description": "Copertura incidenti dalle 23:00 alle 01:00.",
+    "start": { "dateTime": "2026-03-14T23:00:00+01:00" },
+    "end": { "dateTime": "2026-03-15T01:00:00+01:00" }
+  },
+  {
+    "id": "evt-dom-mercato",
+    "summary": "Colazione al mercato",
+    "location": "Mercato Centrale",
+    "start": { "dateTime": "2026-03-15T09:00:00+01:00" },
+    "end": { "dateTime": "2026-03-15T10:00:00+01:00" }
+  },
+  {
+    "id": "evt-dom-pairing",
+    "summary": "Pair programming con il team",
+    "description": "Sessione dedicata ai test delle fixture calendario.",
+    "start": { "dateTime": "2026-03-15T10:30:00+01:00" },
+    "end": { "dateTime": "2026-03-15T12:00:00+01:00" }
+  },
+  {
+    "id": "evt-dom-trasferta-berlino",
+    "summary": "Trasferta a Berlino",
+    "description": "Treno notturno e riunioni in sede.",
+    "location": "Berlin Hauptbahnhof",
+    "start": { "dateTime": "2026-03-15T16:30:00+01:00" },
+    "end": { "dateTime": "2026-03-17T10:00:00+01:00" }
+  }
+]

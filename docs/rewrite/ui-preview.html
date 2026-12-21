@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom New Tab — Anteprima design system v2 (Fase 1)</title>
+  <link rel="stylesheet" href="../../src/ui/tokens.css">
+  <link rel="stylesheet" href="../../src/ui/components.css">
+  <style>
+    body {
+      margin: 0;
+      padding: var(--space-6);
+      background: var(--color-bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: var(--leading-normal);
+    }
+
+    .preview-shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    .preview-header h1 {
+      margin: 0 0 var(--space-2);
+      font-size: var(--text-title);
+      font-weight: 600;
+      line-height: var(--leading-tight);
+    }
+
+    .preview-header p {
+      margin: 0;
+      max-width: 72ch;
+      color: var(--text-secondary);
+      font-size: var(--text-body-sm);
+    }
+
+    .preview-section {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .preview-section > h2 {
+      margin: 0;
+      font-size: var(--text-body);
+      font-weight: 600;
+      line-height: var(--leading-tight);
+      color: var(--text-primary);
+    }
+
+    .preview-section > .preview-note {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: var(--text-small);
+    }
+
+    .preview-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-4);
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: var(--space-3);
+    }
+
+    .swatch {
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--surface-panel-solid);
+    }
+
+    .swatch__color {
+      height: 44px;
+    }
+
+    .swatch__label {
+      padding: var(--space-2) var(--space-3);
+      font-size: var(--text-small);
+      line-height: var(--leading-tight);
+    }
+
+    .swatch__label code {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: var(--text-small);
+      color: var(--text-primary);
+    }
+
+    .swatch__label span {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .type-sample {
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .type-sample--caption {
+      font-size: var(--text-caption);
+      font-weight: 600;
+      letter-spacing: var(--tracking-wide);
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .type-meta {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: var(--text-small);
+      color: var(--text-muted);
+    }
+
+    .toast-stage,
+    .dialog-stage {
+      display: flex;
+      justify-content: center;
+      padding: var(--space-4);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      background: var(--surface-card);
+    }
+
+    .toast-stage .ui-toast {
+      max-width: 480px;
+    }
+
+    .numeric-sample {
+      font-size: var(--text-body-sm);
+      color: var(--text-secondary);
+      font-variant-numeric: var(--tabular-nums);
+    }
+  </style>
+</head>
+<body>
+  <main class="preview-shell">
+    <header class="preview-header">
+      <h1>Design system v2 — galleria componenti (Fase 1)</h1>
+      <p>
+        Pagina statica di anteprima: carica solo
+        <code>src/ui/tokens.css</code> e <code>src/ui/components.css</code> su
+        fondo <code>--color-bg</code>. Nessuno script: fotografabile via
+        file:// o server statico. Lo stato di focus e' simulato con la classe
+        <code>is-focus-visible</code>.
+      </p>
+    </header>
+
+    <section class="preview-section" aria-labelledby="pv-palette">
+      <h2 id="pv-palette">Palette (token colore)</h2>
+      <div class="swatch-grid">
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-bg)"></div>
+          <div class="swatch__label"><code>--color-bg</code><span>#171717</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--surface-panel-solid)"></div>
+          <div class="swatch__label"><code>--surface-panel-solid</code><span>#212123</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--surface-card)"></div>
+          <div class="swatch__label"><code>--surface-card</code><span>255 255 255 .04</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--surface-input)"></div>
+          <div class="swatch__label"><code>--surface-input</code><span>255 255 255 .06</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-accent)"></div>
+          <div class="swatch__label"><code>--color-accent</code><span>#1db954 · testo --on-accent</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-accent-hover)"></div>
+          <div class="swatch__label"><code>--color-accent-hover</code><span>#1ed760</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-today)"></div>
+          <div class="swatch__label"><code>--color-today</code><span>#2563eb · testo --on-today</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-info)"></div>
+          <div class="swatch__label"><code>--color-info</code><span>#8ab4ff</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-danger)"></div>
+          <div class="swatch__label"><code>--color-danger</code><span>#e91429</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-danger-text)"></div>
+          <div class="swatch__label"><code>--color-danger-text</code><span>#ff7a85</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-warning)"></div>
+          <div class="swatch__label"><code>--color-warning</code><span>#f5c542</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-success)"></div>
+          <div class="swatch__label"><code>--color-success</code><span>#34d399</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--color-now)"></div>
+          <div class="swatch__label"><code>--color-now</code><span>#ff6b6b</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--text-primary)"></div>
+          <div class="swatch__label"><code>--text-primary</code><span>#f4f4f5</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--text-secondary)"></div>
+          <div class="swatch__label"><code>--text-secondary</code><span>#b3b3b3</span></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch__color" style="background: var(--text-muted)"></div>
+          <div class="swatch__label"><code>--text-muted</code><span>#9a9a9a</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-type">
+      <h2 id="pv-type">Tipografia (token)</h2>
+      <p class="type-sample type-sample--caption">Caption — --text-caption · maiuscole con tracking</p>
+      <p class="type-sample" style="font-size: var(--text-small)">Small — --text-small · ore, meta, chip (12px)</p>
+      <p class="type-sample" style="font-size: var(--text-body-sm)">Body sm — --text-body-sm · chat e dettagli (13px)</p>
+      <p class="type-sample" style="font-size: var(--text-body)">Body — --text-body · testo base liste e form (14px)</p>
+      <p class="type-sample" style="font-size: var(--text-title); font-weight: 600">Title — --text-title · titoli pannello (16px)</p>
+      <p class="type-sample numeric-sample">Numeri tabellari — 09:00 · 12:30 · 23:59</p>
+      <p class="type-meta">--font-sans / --font-mono · --leading-tight 1.3 · --leading-normal 1.45</p>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-buttons">
+      <h2 id="pv-buttons">Bottoni</h2>
+      <div class="preview-row">
+        <button type="button" class="ui-btn ui-btn--primary">Primary</button>
+        <button type="button" class="ui-btn ui-btn--secondary">Secondary</button>
+        <button type="button" class="ui-btn ui-btn--ghost">Ghost</button>
+        <button type="button" class="ui-btn ui-btn--danger">Danger</button>
+        <button type="button" class="ui-btn ui-btn--primary ui-btn--lg">Primary large</button>
+        <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Chiudi">&#215;</button>
+      </div>
+      <div class="preview-row">
+        <button type="button" class="ui-btn ui-btn--primary" disabled>Primary disabled</button>
+        <button type="button" class="ui-btn ui-btn--secondary" disabled>Secondary disabled</button>
+        <button type="button" class="ui-btn ui-btn--ghost" disabled>Ghost disabled</button>
+        <button type="button" class="ui-btn ui-btn--danger" disabled>Danger disabled</button>
+      </div>
+      <div class="preview-row">
+        <button type="button" class="ui-btn ui-btn--primary is-focus-visible">Primary — focus simulato</button>
+        <button type="button" class="ui-btn ui-btn--secondary is-focus-visible">Secondary — focus simulato</button>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-fields">
+      <h2 id="pv-fields">Campi modulo</h2>
+      <div class="field-grid">
+        <div class="ui-field">
+          <label class="ui-field__label" for="pv-title">Titolo</label>
+          <input class="ui-input" id="pv-title" type="text" placeholder="Titolo evento">
+          <p class="ui-field__hint">Aiuto breve sotto il campo.</p>
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-field__label" for="pv-calendar">Calendario</label>
+          <select class="ui-select" id="pv-calendar">
+            <option>Personale</option>
+            <option>Lavoro</option>
+            <option>Altro calendario</option>
+          </select>
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-field__label" for="pv-start">Inizio (errore)</label>
+          <input
+            class="ui-input"
+            id="pv-start"
+            type="text"
+            value="32/13/2026"
+            aria-invalid="true"
+            aria-describedby="pv-start-error"
+          >
+          <p class="ui-field__error" id="pv-start-error">Data non valida: controlla giorno e mese.</p>
+        </div>
+
+        <div class="ui-field">
+          <label class="ui-field__label" for="pv-desc">Descrizione</label>
+          <textarea class="ui-input" id="pv-desc" rows="3" placeholder="Note aggiuntive"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-checkbox">
+      <h2 id="pv-checkbox">Checkbox</h2>
+      <div class="preview-row">
+        <label class="ui-checkbox">
+          <input class="ui-checkbox__input" type="checkbox" checked>
+          <span class="ui-checkbox__box" aria-hidden="true"></span>
+          <span class="ui-checkbox__label">Completato (attivo)</span>
+        </label>
+
+        <label class="ui-checkbox">
+          <input class="ui-checkbox__input" type="checkbox">
+          <span class="ui-checkbox__box" aria-hidden="true"></span>
+          <span class="ui-checkbox__label">Da completare (inattivo)</span>
+        </label>
+
+        <label class="ui-checkbox">
+          <input class="ui-checkbox__input is-focus-visible" type="checkbox">
+          <span class="ui-checkbox__box" aria-hidden="true"></span>
+          <span class="ui-checkbox__label">Focus simulato</span>
+        </label>
+
+        <label class="ui-checkbox">
+          <input class="ui-checkbox__input" type="checkbox" checked disabled>
+          <span class="ui-checkbox__box" aria-hidden="true"></span>
+          <span class="ui-checkbox__label">Disabilitata</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-badges">
+      <h2 id="pv-badges">Badge</h2>
+      <div class="preview-row">
+        <span class="ui-badge">Default</span>
+        <span class="ui-badge ui-badge--success">Success</span>
+        <span class="ui-badge ui-badge--warning">Warning</span>
+        <span class="ui-badge ui-badge--danger">Danger</span>
+        <span class="ui-badge ui-badge--info">Info</span>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-card">
+      <h2 id="pv-card">Card</h2>
+      <div class="ui-card">
+        <strong style="font-size: var(--text-body); font-weight: 600">Card di esempio</strong>
+        <p style="margin: var(--space-2) 0 var(--space-3); color: var(--text-secondary)">
+          Superficie --surface-card, bordo --border-subtle, radius --radius-lg,
+          ombra --shadow-sm. Corpo secondario in --text-secondary.
+        </p>
+        <button type="button" class="ui-btn ui-btn--secondary">Azione card</button>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-dialog">
+      <h2 id="pv-dialog">Dialog</h2>
+      <p class="preview-note">
+        Anteprima statica con .ui-dialog-preview; il componente reale e'
+        &lt;dialog class="ui-dialog"&gt; con animazione di apertura 160ms e
+        ::backdrop in --surface-overlay.
+      </p>
+      <div class="dialog-stage">
+        <div class="ui-dialog-preview" role="presentation">
+          <div class="ui-dialog__header">
+            <h3 class="ui-dialog__title">Conferma azione</h3>
+            <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Chiudi">&#215;</button>
+          </div>
+          <div class="ui-dialog__body">
+            <p style="margin: 0">
+              Creare l'evento «Riunione» domani alle 09:00 nel calendario
+              Personale? Le modifiche sono annullabili dall'elenco.
+            </p>
+          </div>
+          <div class="ui-dialog__actions">
+            <button type="button" class="ui-btn ui-btn--secondary">Annulla</button>
+            <button type="button" class="ui-btn ui-btn--primary ui-btn--lg">Crea evento</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="preview-section" aria-labelledby="pv-toast">
+      <h2 id="pv-toast">Toast</h2>
+      <p class="preview-note">
+        Markup statico equivalente a ui/toast.js: un solo toast, azione undo,
+        chiusura, pausa su hover/focus in live production.
+      </p>
+      <div class="toast-stage">
+        <div class="ui-toast">
+          <span class="ui-toast__message">Evento creato</span>
+          <button type="button" class="ui-toast__action">Annulla</button>
+          <button type="button" class="ui-toast__close" aria-label="Chiudi notifica">&#215;</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

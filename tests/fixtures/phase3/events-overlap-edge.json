@@ -1,0 +1,62 @@
+[
+  {
+    "id": "edge-adiacente-a",
+    "summary": "Adiacente A",
+    "start": { "dateTime": "2026-03-11T09:00:00+01:00" },
+    "end": { "dateTime": "2026-03-11T10:00:00+01:00" }
+  },
+  {
+    "id": "edge-adiacente-b",
+    "summary": "Adiacente B",
+    "start": { "dateTime": "2026-03-11T10:00:00+01:00" },
+    "end": { "dateTime": "2026-03-11T11:00:00+01:00" }
+  },
+  {
+    "id": "edge-contenitore",
+    "summary": "Contenitore",
+    "start": { "dateTime": "2026-03-11T13:00:00+01:00" },
+    "end": { "dateTime": "2026-03-11T17:00:00+01:00" }
+  },
+  {
+    "id": "edge-contenuto",
+    "summary": "Contenuto",
+    "start": { "dateTime": "2026-03-11T14:00:00+01:00" },
+    "end": { "dateTime": "2026-03-11T15:00:00+01:00" }
+  },
+  {
+    "id": "edge-panificio-1",
+    "summary": "Turno panificio",
+    "start": { "dateTime": "2026-03-11T04:45:00+01:00" },
+    "end": { "dateTime": "2026-03-11T08:00:00+01:00" }
+  },
+  {
+    "id": "edge-panificio-2",
+    "summary": "Preparazione impasti",
+    "start": { "dateTime": "2026-03-11T05:00:00+01:00" },
+    "end": { "dateTime": "2026-03-11T06:30:00+01:00" }
+  },
+  {
+    "id": "edge-panificio-3",
+    "summary": "Infornata pane",
+    "start": { "dateTime": "2026-03-11T05:30:00+01:00" },
+    "end": { "dateTime": "2026-03-11T07:00:00+01:00" }
+  },
+  {
+    "id": "edge-panificio-4",
+    "summary": "Consegna ai negozi",
+    "start": { "dateTime": "2026-03-11T05:45:00+01:00" },
+    "end": { "dateTime": "2026-03-11T06:15:00+01:00" }
+  },
+  {
+    "id": "edge-notte",
+    "summary": "Chiusura cassa serale",
+    "start": { "dateTime": "2026-03-11T22:30:00+01:00" },
+    "end": { "dateTime": "2026-03-11T23:45:00+01:00" }
+  },
+  {
+    "id": "edge-all-day-uguale",
+    "summary": "Manutenzione promemoria",
+    "start": { "date": "2026-03-11" },
+    "end": { "date": "2026-03-11" }
+  }
+]

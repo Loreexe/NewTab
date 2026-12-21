@@ -1,7 +1,19 @@
-AppStorage.ready(() => {
-    // Redirect URI ricavato dall'helper OAuth condiviso con Google Calendar.
-    const REDIRECT_URI = window.AppOAuth.getRedirectUri();
-    const SCOPES = "user-read-playback-state user-modify-playback-state";
+import { AppStorage } from '../../shared/storage.js';
+import { AppOAuth } from '../../shared/oauth.js';
+import { AppNet } from '../../shared/net.js';
+import { createOAuthClient } from '../../core/oauth-client.js';
+import { getAppStore } from '../../core/store.js';
+import { MESSAGE_TYPES } from '../../core/messages.js';
+import { showToast } from '../../ui/toast.js';
+
+export const SpotifyActions = { logout: () => {} };
+
+AppStorage.ready(async () => {
+    const store = getAppStore();
+    const oauth = createOAuthClient({ provider: 'spotify', store });
+    await oauth.migrateLegacyTokens().catch((err) => {
+        console.warn('[Spotify] Migrazione token legacy non riuscita:', err);
+    });
 
     // State variables
     let localProgressMs = 0;
@@ -37,9 +49,6 @@ AppStorage.ready(() => {
     const volumeIcon = document.getElementById("volume-icon");
     const musicPlayerContainer = document.querySelector(".music-player");
 
-    // Helper PKCE condivisi con Google Calendar (src/shared/pkce.js).
-    const { generateRandomString, generateCodeChallenge } = window.AppPkce;
-
     // Helper per loggare avvisi di rete transitori come warning senza inquinare la dashboard errori di Chrome
     function logSpotifyError(context, error) {
         if (!navigator.onLine || error.name === 'AbortError' || (error.message && error.message.includes('fetch'))) {
@@ -61,193 +70,79 @@ AppStorage.ready(() => {
         if (spotifyPlayerContent) spotifyPlayerContent.style.display = "none";
     }
 
-    // Launch Spotify Web Authorization PKCE Flow
-    async function loginToSpotify() {
-        const clientId = (AppStorage.getItem("spotify_client_id") || "").trim();
-        if (!clientId) {
-            alert("Configura il tuo Spotify Client ID nelle Impostazioni (icona ⚙️ in alto a destra).");
-            return;
-        }
-        if (!REDIRECT_URI) {
-            alert("L'API chrome.identity non è disponibile: impossibile avviare il login Spotify.");
-            return;
-        }
-
-        const codeVerifier = generateRandomString(64);
-        const codeChallenge = await generateCodeChallenge(codeVerifier);
-        const authUrl = `https://accounts.spotify.com/authorize?` + new URLSearchParams({
-            client_id: clientId,
-            response_type: 'code',
-            redirect_uri: REDIRECT_URI,
-            code_challenge_method: 'S256',
-            code_challenge: codeChallenge,
-            scope: SCOPES
-        }).toString();
-
-        if (typeof chrome === 'undefined' || !chrome.identity) {
-            alert("L'API chrome.identity non è disponibile.");
-            return;
-        }
-
-        chrome.identity.launchWebAuthFlow({
-            url: authUrl,
-            interactive: true
-        }, async (redirectUrl) => {
-            const lastErr = (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.lastError)
-                ? chrome.runtime.lastError.message
-                : null;
-            if (lastErr || !redirectUrl) {
-                const errorMsg = lastErr || "Nessun URL di reindirizzamento restituito.";
-                if (window.AppOAuth.isUserCancel(errorMsg)) {
-                    console.warn("Spotify auth annullato dall'utente, nessun alert.");
-                    return;
-                }
-                console.error("Auth flow error:", errorMsg);
-
-                // "Authorization page could not be loaded" typically means the Redirect URI
-                // in the Spotify Developer Dashboard doesn't match chrome.identity.getRedirectURL().
-                const redirectUri = REDIRECT_URI || "(non disponibile)";
-                const isUriMismatch = errorMsg.toLowerCase().includes("could not be loaded") ||
-                                      errorMsg.toLowerCase().includes("not be loaded");
-                if (isUriMismatch) {
-                    alert(
-                        "Errore Spotify: la pagina di autorizzazione non può essere caricata.\n\n" +
-                        "Causa più comune: il Redirect URI non è registrato nella Spotify Developer Dashboard.\n\n" +
-                        "🔧 Soluzione:\n" +
-                        "1. Vai su https://developer.spotify.com/dashboard\n" +
-                        "2. Apri la tua app → Edit Settings\n" +
-                        "3. Aggiungi esattamente questo Redirect URI:\n\n" +
-                        redirectUri + "\n\n" +
-                        "4. Salva e riprova."
-                    );
-                } else {
-                    alert("Errore nel collegamento Spotify: " + errorMsg);
-                }
-                return;
-            }
-
-            const url = new URL(redirectUrl);
-            if (url.searchParams.get("error")) {
-                console.warn("Spotify auth rifiutato:", url.searchParams.get("error"));
-                return;
-            }
-            const code = url.searchParams.get("code");
-            if (code) {
-                await exchangeCodeForToken(code, codeVerifier);
-            }
-        });
-    }
-
-    // Exchange authorization code for token
-    async function exchangeCodeForToken(code, codeVerifier) {
-        const clientId = AppStorage.getItem("spotify_client_id") || "";
-        try {
-            const response = await fetch("https://accounts.spotify.com/api/token", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                body: new URLSearchParams({
-                    client_id: clientId,
-                    grant_type: "authorization_code",
-                    code: code,
-                    redirect_uri: REDIRECT_URI,
-                    code_verifier: codeVerifier
-                })
-            });
-
-            if (!response.ok) {
-                const errData = await response.json();
-                throw new Error(errData.error_description || "Errore di scambio");
-            }
-
-            const data = await response.json();
-            saveTokens(data);
-            initPlayer();
-        } catch (error) {
-            console.error("Errore scambio codice per token:", error);
-            alert("Errore nel collegamento Spotify: " + error.message);
-        }
-    }
-
-    // Salva i token nello storage unificato
-    function saveTokens(data) {
-        AppStorage.setItem("spotify_access_token", data.access_token);
-        if (data.refresh_token) {
-            AppStorage.setItem("spotify_refresh_token", data.refresh_token);
-        }
-        const expiresAt = Date.now() + (data.expires_in * 1000);
-        AppStorage.setItem("spotify_expires_at", expiresAt.toString());
-    }
-
-    // Refresh accessToken using refreshToken
-    async function refreshAccessToken() {
-        const clientId = AppStorage.getItem("spotify_client_id") || "";
-        const refreshToken = AppStorage.getItem("spotify_refresh_token");
-        if (!refreshToken || !clientId || !navigator.onLine) return null;
-
-        try {
-            const response = await window.AppNet.fetchWithTimeout("https://accounts.spotify.com/api/token", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                body: new URLSearchParams({
-                    client_id: clientId,
-                    grant_type: "refresh_token",
-                    refresh_token: refreshToken
-                })
-            }, 8000);
-
-            if (!response.ok) {
-                // Esegui il logout solo se Spotify dichiara esplicitamente il token non valido/revocato (400 Bad Request)
-                if (response.status === 400) {
-                    logoutSpotify();
-                } else {
-                    console.warn(`[Spotify] Token refresh fallito: HTTP ${response.status}`);
-                }
-                return null;
-            }
-
-            const data = await response.json();
-            saveTokens(data);
-            return data.access_token;
-        } catch (error) {
-            logSpotifyError("Refresh token", error);
-            return null;
-        }
-    }
-
-    // Get a valid cached access token or refresh it
-    async function getValidAccessToken() {
-        const token = AppStorage.getItem("spotify_access_token");
-        const expiresAt = AppStorage.getItem("spotify_expires_at");
-
-        if (!token || !expiresAt) return null;
-
-        // If expires in less than 5 minutes, refresh
-        if (Date.now() > (parseInt(expiresAt, 10) - 5 * 60 * 1000)) {
-            return await refreshAccessToken();
-        }
-
-        return token;
-    }
-
-    // Logout function
-    function logoutSpotify() {
-        AppStorage.removeItem("spotify_access_token");
-        AppStorage.removeItem("spotify_refresh_token");
-        AppStorage.removeItem("spotify_expires_at");
-
+    // Ferma polling/progress e mostra lo stato disconnesso (anche in Impostazioni)
+    function applyDisconnectedUI() {
         clearInterval(progressInterval);
         clearInterval(syncInterval);
         syncInterval = null;
-        
+
         showDisconnectedUI();
-        
+
         // Hide disconnect button in settings if modal is open
         const disconnectContainer = document.getElementById("settings-spotify-disconnect-container");
         if (disconnectContainer) disconnectContainer.style.display = "none";
+    }
+
+    // Launch Spotify Web Authorization PKCE Flow (via client OAuth condiviso)
+    async function loginToSpotify() {
+        const clientId = (store.get('spotify_client_id') || "").trim();
+        if (!clientId) {
+            showToast({ message: "Configura il tuo Spotify Client ID nelle Impostazioni (icona ⚙️ in alto a destra)." });
+            return;
+        }
+        if (!AppOAuth.getRedirectUri()) {
+            showToast({ message: "L'API chrome.identity non è disponibile: impossibile avviare il login Spotify." });
+            return;
+        }
+        if (typeof chrome === 'undefined' || !chrome.identity) {
+            showToast({ message: "L'API chrome.identity non è disponibile." });
+            return;
+        }
+
+        try {
+            const token = await oauth.launchAuthFlow({ interactive: true });
+            if (!token) {
+                console.warn("Spotify auth annullato dall'utente, nessun alert.");
+                return;
+            }
+            await initPlayer();
+        } catch (error) {
+            const errorMsg = error && error.message ? error.message : String(error);
+            if (AppOAuth.isUserCancel(errorMsg)) {
+                console.warn("Spotify auth annullato dall'utente, nessun alert.");
+                return;
+            }
+            console.error("Auth flow error:", errorMsg);
+
+            // "Authorization page could not be loaded" typically means the Redirect URI
+            // in the Spotify Developer Dashboard doesn't match chrome.identity.getRedirectURL().
+            const redirectUri = AppOAuth.getRedirectUri() || "(non disponibile)";
+            const isUriMismatch = errorMsg.toLowerCase().includes("could not be loaded") ||
+                                  errorMsg.toLowerCase().includes("not be loaded");
+            if (isUriMismatch) {
+                showToast({ message: "Errore Spotify: la pagina di autorizzazione non può essere caricata.\n\n" +
+                    "Causa più comune: il Redirect URI non è registrato nella Spotify Developer Dashboard.\n\n" +
+                    "🔧 Soluzione:\n" +
+                    "1. Vai su https://developer.spotify.com/dashboard\n" +
+                    "2. Apri la tua app → Edit Settings\n" +
+                    "3. Aggiungi esattamente questo Redirect URI:\n\n" +
+                    redirectUri + "\n\n" +
+                    "4. Salva e riprova." });
+            } else {
+                showToast({ message: "Errore nel collegamento Spotify: " + errorMsg });
+            }
+        }
+    }
+
+    // Logout function
+    async function logoutSpotify() {
+        try {
+            await oauth.clearCredentials();
+        } catch (error) {
+            console.warn('[Spotify] Pulizia credenziali non riuscita:', error);
+        }
+
+        applyDisconnectedUI();
     }
 
     // Format millisecond time to mm:ss
@@ -301,7 +196,7 @@ AppStorage.ready(() => {
     }
 
     // Update player contents (with throttle control)
-    async function updatePlayer(force = false) {
+    async function updatePlayer(force = false, retriedAuth = false) {
         // Se siamo offline o la scheda è in background (e non è una chiamata forzata attiva), saltiamo
         if (!navigator.onLine || (document.hidden && !force)) {
             return;
@@ -319,17 +214,19 @@ AppStorage.ready(() => {
         }
         lastFetchTime = Date.now();
 
-        const token = await getValidAccessToken();
+        const token = await oauth.getAccessToken();
         if (!token) {
-            // Mostra UI disconnessa solo se non abbiamo proprio un token salvato (non per offline momentaneo)
-            if (!AppStorage.getItem("spotify_access_token")) {
-                showDisconnectedUI();
+            // Mostra UI disconnessa solo se la sessione OAuth non è più connessa
+            // (non per un fallimento temporaneo di refresh/rete).
+            const connected = await oauth.isConnected();
+            if (!connected) {
+                applyDisconnectedUI();
             }
             return;
         }
 
         try {
-            const response = await window.AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player", {
+            const response = await AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player", {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
@@ -356,8 +253,15 @@ AppStorage.ready(() => {
 
             if (!response.ok) {
                 if (response.status === 401) {
-                    const newToken = await refreshAccessToken();
-                    if (newToken) updatePlayer(true);
+                    if (!retriedAuth) {
+                        const newToken = await oauth.getAccessToken({ forceRefresh: true });
+                        if (newToken) {
+                            updatePlayer(true, true);
+                        } else {
+                            const connected = await oauth.isConnected();
+                            if (!connected) applyDisconnectedUI();
+                        }
+                    }
                 } else if (response.status === 429) {
                     const retryAfter = parseInt(response.headers.get("Retry-After"), 10) || 10;
                     console.warn(`[Spotify] Rate limited (429). Retry after ${retryAfter}s`);
@@ -412,20 +316,20 @@ AppStorage.ready(() => {
 
     // Play / Resume helper with fallback to available devices
     async function playOrResume() {
-        const token = await getValidAccessToken();
+        const token = await oauth.getAccessToken();
         if (!token) return;
 
         try {
             lastActionTime = Date.now(); // Start cooldown
             
             // 1. Try direct play/resume
-            let response = await fetch("https://api.spotify.com/v1/me/player/play", {
+            let response = await AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player/play", {
                 method: "PUT",
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json"
                 }
-            });
+            }, 8000);
 
             if (response.ok) {
                 isPlaying = true;
@@ -435,14 +339,14 @@ AppStorage.ready(() => {
             }
 
             // 2. If it fails (usually 404 NO_ACTIVE_DEVICE), query available devices
-            const devicesResponse = await fetch("https://api.spotify.com/v1/me/player/devices", {
+            const devicesResponse = await AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player/devices", {
                 headers: {
                     Authorization: `Bearer ${token}`
                 }
-            });
+            }, 8000);
 
             if (!devicesResponse.ok) {
-                alert("Impossibile controllare Spotify. Assicurati che l'app Spotify sia attiva.");
+                showToast({ message: "Impossibile controllare Spotify. Assicurati che l'app Spotify sia attiva." });
                 return;
             }
 
@@ -453,7 +357,7 @@ AppStorage.ready(() => {
                 const targetDevice = devices.find(d => d.is_active) || devices[0];
                 
                 // Transfer playback to targeted device and force play: true (much more reliable)
-                response = await fetch("https://api.spotify.com/v1/me/player", {
+                response = await AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player", {
                     method: "PUT",
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -463,28 +367,28 @@ AppStorage.ready(() => {
                         device_ids: [targetDevice.id],
                         play: true
                     })
-                });
+                }, 8000);
 
                 if (response.ok) {
                     isPlaying = true;
                     if (playBtn) playBtn.textContent = "⏸";
                     startLocalProgress();
                 } else {
-                    alert("Impossibile avviare Spotify. Apri l'app sul tuo dispositivo ed avvia un brano.");
+                    showToast({ message: "Impossibile avviare Spotify. Apri l'app sul tuo dispositivo ed avvia un brano." });
                 }
             } else {
-                alert("Nessun dispositivo Spotify rilevato. Assicurati che l'app Spotify sia aperta sul tuo cellulare o computer.");
+                showToast({ message: "Nessun dispositivo Spotify rilevato. Assicurati che l'app Spotify sia aperta sul tuo cellulare o computer." });
             }
         } catch (error) {
             logSpotifyError("Ripresa riproduzione", error);
-            alert("Errore durante la riproduzione di Spotify.");
+            showToast({ message: "Errore durante la riproduzione di Spotify." });
         }
     }
 
     // Control Event Listeners
     if (playBtn) {
         playBtn.addEventListener("click", async () => {
-            const token = await getValidAccessToken();
+            const token = await oauth.getAccessToken();
             if (!token) return;
 
             lastActionTime = Date.now(); // Start cooldown
@@ -496,13 +400,13 @@ AppStorage.ready(() => {
                 clearInterval(progressInterval);
 
                 try {
-                    await fetch("https://api.spotify.com/v1/me/player/pause", {
+                    await AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player/pause", {
                         method: "PUT",
                         headers: {
                             Authorization: `Bearer ${token}`,
                             "Content-Type": "application/json"
                         }
-                    });
+                    }, 8000);
                 } catch (error) {
                     logSpotifyError("Pausa", error);
                 }
@@ -515,18 +419,18 @@ AppStorage.ready(() => {
 
     if (nextBtn) {
         nextBtn.addEventListener("click", async () => {
-            const token = await getValidAccessToken();
+            const token = await oauth.getAccessToken();
             if (!token) return;
 
             lastActionTime = Date.now(); // Start cooldown
             
             try {
-                const response = await fetch("https://api.spotify.com/v1/me/player/next", {
+                const response = await AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player/next", {
                     method: "POST",
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
-                });
+                }, 8000);
                 if (response.ok) {
                     // Wait 1.5 seconds for Spotify backend to switch tracks before forcing metadata sync
                     setTimeout(() => updatePlayer(true), 1500);
@@ -539,18 +443,18 @@ AppStorage.ready(() => {
 
     if (prevBtn) {
         prevBtn.addEventListener("click", async () => {
-            const token = await getValidAccessToken();
+            const token = await oauth.getAccessToken();
             if (!token) return;
 
             lastActionTime = Date.now(); // Start cooldown
 
             try {
-                const response = await fetch("https://api.spotify.com/v1/me/player/previous", {
+                const response = await AppNet.fetchWithTimeout("https://api.spotify.com/v1/me/player/previous", {
                     method: "POST",
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
-                });
+                }, 8000);
                 if (response.ok) {
                     // Wait 1.5 seconds for Spotify backend to switch tracks before forcing metadata sync
                     setTimeout(() => updatePlayer(true), 1500);
@@ -564,7 +468,7 @@ AppStorage.ready(() => {
     // Seeking on progress bar click
     if (progressBarClickable) {
         progressBarClickable.addEventListener("click", async (e) => {
-            const token = await getValidAccessToken();
+            const token = await oauth.getAccessToken();
             if (!token || durationMs === 0) return;
 
             lastActionTime = Date.now(); // Start cooldown
@@ -580,12 +484,12 @@ AppStorage.ready(() => {
                 localProgressMs = seekPositionMs;
                 updateProgressBarUI();
 
-                await fetch(`https://api.spotify.com/v1/me/player/seek?position_ms=${seekPositionMs}`, {
+                await AppNet.fetchWithTimeout(`https://api.spotify.com/v1/me/player/seek?position_ms=${seekPositionMs}`, {
                     method: "PUT",
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
-                });
+                }, 8000);
             } catch (error) {
                 logSpotifyError("Seek barra avanzamento", error);
             }
@@ -601,17 +505,17 @@ AppStorage.ready(() => {
         });
 
         volumeSlider.addEventListener("change", async (e) => {
-            const token = await getValidAccessToken();
+            const token = await oauth.getAccessToken();
             if (!token) return;
             const volume = parseInt(e.target.value);
             lastVolumePercent = volume;
             try {
-                await fetch(`https://api.spotify.com/v1/me/player/volume?volume_percent=${volume}`, {
+                await AppNet.fetchWithTimeout(`https://api.spotify.com/v1/me/player/volume?volume_percent=${volume}`, {
                     method: "PUT",
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
-                });
+                }, 8000);
             } catch (error) {
                 logSpotifyError("Impostazione volume", error);
             }
@@ -621,19 +525,19 @@ AppStorage.ready(() => {
     // Volume Icon Click (Mute / Unmute Toggle)
     if (volumeIcon) {
         volumeIcon.addEventListener("click", async () => {
-            const token = await getValidAccessToken();
+            const token = await oauth.getAccessToken();
             if (!token) return;
 
             isMuted = !isMuted;
             const targetVolume = isMuted ? 0 : (lastVolumePercent > 0 ? lastVolumePercent : 50);
 
             try {
-                const response = await fetch(`https://api.spotify.com/v1/me/player/volume?volume_percent=${targetVolume}`, {
+                const response = await AppNet.fetchWithTimeout(`https://api.spotify.com/v1/me/player/volume?volume_percent=${targetVolume}`, {
                     method: "PUT",
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
-                });
+                }, 8000);
                 if (response.ok) {
                     if (volumeSlider) volumeSlider.value = targetVolume;
                     updateVolumeIcon(targetVolume);
@@ -655,8 +559,13 @@ AppStorage.ready(() => {
         spotifyConnectBtn.addEventListener("click", loginToSpotify);
     }
 
-    function isSpotifyConnected() {
-        return !!AppStorage.getItem("spotify_access_token") && AppStorage.getItem("spotify_enabled") !== "false";
+    async function isSpotifyConnected() {
+        if (!store.get('spotify_enabled')) return false;
+        try {
+            return await oauth.isConnected();
+        } catch (_err) {
+            return false;
+        }
     }
 
     function startSyncPolling() {
@@ -675,30 +584,28 @@ AppStorage.ready(() => {
 
     // Initialize player on load
     async function initPlayer() {
-        if (AppStorage.getItem('spotify_enabled') === 'false') {
+        if (store.get('spotify_enabled') === false) {
             return;
         }
-        const token = await getValidAccessToken();
+        const token = await oauth.getAccessToken();
         if (token) {
             showConnectedUI();
             if (!document.hidden) {
                 updatePlayer(true);
                 startSyncPolling();
             }
+        } else if (await oauth.isConnected()) {
+            showConnectedUI();
         } else {
-            if (AppStorage.getItem("spotify_access_token")) {
-                showConnectedUI();
-            } else {
-                showDisconnectedUI();
-            }
+            showDisconnectedUI();
         }
     }
 
     // Gestione visibilità scheda e ricollegamento alla rete
-    document.addEventListener("visibilitychange", () => {
+    document.addEventListener("visibilitychange", async () => {
         if (document.hidden) {
             stopSyncPolling();
-        } else if (isSpotifyConnected()) {
+        } else if (await isSpotifyConnected()) {
             startSyncPolling();
             if (navigator.onLine) {
                 updatePlayer(true);
@@ -706,8 +613,8 @@ AppStorage.ready(() => {
         }
     });
 
-    window.addEventListener("online", () => {
-        if (!document.hidden && isSpotifyConnected()) {
+    window.addEventListener("online", async () => {
+        if (!document.hidden && await isSpotifyConnected()) {
             startSyncPolling();
             updatePlayer(true);
         }
@@ -717,8 +624,28 @@ AppStorage.ready(() => {
         stopSyncPolling();
     });
 
+    // Tick di sincronizzazione dal service worker (solo pagina visibile e online)
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage
+        && typeof chrome.runtime.onMessage.addListener === 'function') {
+        chrome.runtime.onMessage.addListener((message) => {
+            if (!message || message.type !== MESSAGE_TYPES.SYNC_TICK) return;
+            const providers = message.payload && Array.isArray(message.payload.providers)
+                ? message.payload.providers
+                : [];
+            if (!providers.includes('spotify')) return;
+            if (document.hidden || !navigator.onLine) return;
+            isSpotifyConnected()
+                .then((connected) => {
+                    if (connected) updatePlayer(true);
+                })
+                .catch((err) => {
+                    console.warn('[Spotify] Sync tick non riuscito:', err);
+                });
+        });
+    }
+
     // Expose logout function globally so settings modal can invoke it
-    window.logoutSpotify = logoutSpotify;
+    SpotifyActions.logout = logoutSpotify;
 
     // Run initialization
     initPlayer();

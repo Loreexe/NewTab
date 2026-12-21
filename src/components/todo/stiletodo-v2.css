@@ -1,0 +1,730 @@
+/* ==========================================================================
+   stiletodo-v2.css — To-Do v2 (Fase 4, design-brief §3 token, §5 spec Todo)
+   --------------------------------------------------------------------------
+   CSS di produzione del widget To-Do ridisegnato. Da caricare DOPO
+   ui/tokens.css, ui/components.css e ui/states.css; sostituisce
+   stiletodo.css e assorbe le regole di layout della sidebar che oggi
+   vivono in coda a stiletodo.css (storicamente nel vecchio foglio del
+   calendario): .sidebarcalendario, resizer e bottone di collasso sono
+   di proprieta' di questo file; il calendario v2 non le contiene piu'.
+
+   Regole del file:
+   - Solo custom property dei token (tokens.css, brief §3) e color-mix su
+     di esse. Nessun valore colore letterale: gli unici valori non-token
+     sono lunghezze e percentuali di layout (es. spessore resizer 10px,
+     linea indicatore 2px) e la parola chiave transparent in color-mix.
+   - Selettori solo a classi: gli id storici (#sidebar, #todoForm,
+     #todoInput, #todoList, #emptyMessage, #toggleButton, #resizer-todo)
+     restano hook DOM per il JS ma non servono a stilare; il contratto
+     completo e' in docs/rewrite/todo-v2-contract.md.
+   - Stato collassato esplicito: classe .is-collapsed sulla sidebar
+     (rail 36px). La vecchia classe .open (che significava "chiusa") non
+     e' piu' usata ne' stilata.
+   - Breakpoint su CONTAINER: la sidebar e' container (nome todo); le
+     soglie 220/200/180px si applicano alla sua larghezza reale (240px di
+     default, 180-320px da resizer), mai alla larghezza della finestra.
+   - Focus ring unico (token --focus-ring) via :focus-visible; la classe
+     .is-focus-visible simula :focus-visible per mockup e screenshot.
+   - prefers-reduced-motion: niente sollevamento ne' transizioni; lo
+     stato resta comunicato da testo, icone e attributi ARIA.
+   ========================================================================== */
+
+/* --- Layout sidebar ---------------------------------------------------------
+   Espansa: larghezza token --todo-width (240px di default; il JS del
+   resizer imposta la larghezza inline salvata, 180-320px). Sfondo scuro
+   semitrasparente come l'attuale, ottenuto con color-mix sul token del
+   fondo pagina. Collassata (.is-collapsed): rail --todo-collapsed (36px),
+   vince sulla larghezza inline del resizer (che il JS comunque pulisce,
+   vedi contratto §7). Il resizer adiacente sparisce in rail. */
+
+.sidebarcalendario {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: var(--todo-width);
+  min-width: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--color-bg) 15%, transparent);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-normal);
+  transition: width var(--duration-panel) var(--ease-standard);
+  container-type: inline-size;
+  container-name: todo;
+}
+
+.sidebarcalendario *,
+.sidebarcalendario *::before,
+.sidebarcalendario *::after {
+  box-sizing: border-box;
+}
+
+.sidebarcalendario [hidden] {
+  display: none !important;
+}
+
+.sidebarcalendario.is-collapsed {
+  width: var(--todo-collapsed) !important;
+}
+
+.sidebarcalendario.is-collapsed + .resizer-todo {
+  display: none;
+}
+
+/* Bottone toggle: dentro .todo-header (markup canonico v2) oppure,
+   per compatibilita' con il markup attuale, figlio diretto della
+   sidebar. In entrambi i casi, da collassata resta centrato in alto
+   nella rail e la sua icona ruota di 180 gradi. */
+.toggle-btn {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.toggle-btn:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+.toggle-btn svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.sidebarcalendario.is-collapsed .toggle-btn svg {
+  transform: rotate(180deg);
+}
+
+/* Posizionamento legacy: toggle figlio diretto della sidebar (markup
+   attuale). Espansa: striscia in alto a destra, sopra il contenitore.
+   Collassata: centrato in alto nella rail. */
+.sidebarcalendario > .toggle-btn {
+  align-self: flex-end;
+  margin: var(--space-2) var(--space-2) 0;
+}
+
+.sidebarcalendario.is-collapsed > .toggle-btn {
+  align-self: center;
+}
+
+/* Collassata (markup canonico): restano visibili solo header e toggle,
+   centrati in alto; titolo, form, notice, lista e vuoto spariscono.
+   Il padding laterale e' calcolato per centrare il bottone da 32px
+   nella rail da 36px. */
+.sidebarcalendario.is-collapsed .todo-container {
+  padding: var(--space-2) calc((var(--todo-collapsed) - var(--icon-btn)) / 2) 0;
+}
+
+.sidebarcalendario.is-collapsed .todo-header {
+  justify-content: center;
+  margin-bottom: 0;
+}
+
+.sidebarcalendario.is-collapsed .todo-title,
+.sidebarcalendario.is-collapsed .todo-form,
+.sidebarcalendario.is-collapsed .todo-notice,
+.sidebarcalendario.is-collapsed .todo-list,
+.sidebarcalendario.is-collapsed .empty-message {
+  display: none;
+}
+
+/* --- Resizer ----------------------------------------------------------------
+   Striscia da 10px tra To-Do e Calendario; la linea centrale (2px) si
+   accende in accento in hover, durante il drag (.active, messa dal JS)
+   e a focus. Il cursore col-resize resta anche da tastiera.          */
+
+.resizer-todo {
+  box-sizing: border-box;
+  flex: none;
+  width: 10px;
+  align-self: stretch;
+  position: relative;
+  z-index: var(--z-popover);
+  background: transparent;
+  cursor: col-resize;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.resizer-todo::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.resizer-todo:hover,
+.resizer-todo.active {
+  background: var(--surface-card-hover);
+}
+
+.resizer-todo:hover::after,
+.resizer-todo.active::after {
+  background: var(--color-accent);
+}
+
+/* --- Contenitore e header -------------------------------------------------- */
+
+.todo-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.todo-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* Titolo 16px/600 allineato a sinistra (sostituisce il 23px centrato
+   attuale). Il selettore h1 copre il markup attuale finche' il JS/HTML
+   non passa a .todo-title; l'ellissi vale solo per il titolo stesso,
+   mai per il testo dei to-do. */
+.todo-title,
+.todo-container h1 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-title);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebarcalendario.is-collapsed .todo-title,
+.sidebarcalendario.is-collapsed .todo-container h1 {
+  display: none;
+}
+
+/* --- Form di aggiunta ---------------------------------------------------------
+   Riga singola: input flessibile 36px + bottone accento 36x36 con icona
+   SVG 16px. A meno di 180px di contenitore il form impila (container
+   query in fondo al file). Focus-within: bordo informativo sull'input,
+   come per .ui-input in components.css. */
+
+.todo-form {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.todo-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--control-h-lg);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.todo-input::placeholder {
+  color: var(--text-muted);
+}
+
+.todo-form:focus-within .todo-input {
+  border-color: var(--color-info);
+}
+
+.add-button {
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
+  min-height: var(--control-h-lg);
+  padding: 0;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--on-accent);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.add-button:hover {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+  box-shadow: var(--accent-glow);
+}
+
+.add-button svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+/* --- Notice di persistenza (opzionale nel markup) ----------------------------
+   .ui-notice.ui-notice-danger con azione Riprova, sopra la lista. La
+   classe .todo-notice aggiunge solo il ritmo verticale e lo sta
+   impilato; hidden la nasconde (guardia [hidden] sopra). */
+
+.todo-notice {
+  flex: none;
+  margin-bottom: var(--space-2);
+}
+
+/* --- Lista -------------------------------------------------------------------
+   Colonna scrollabile con scrollbar sottile sempre visibile quando
+   trabocca (token 6px, come .ui-scrollable). Altezza libera: la lista
+   cresce con il contenitore, i testi vanno a capo interi.            */
+
+.todo-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  padding-right: var(--space-1);
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.todo-list::-webkit-scrollbar {
+  width: var(--scrollbar-w);
+  height: var(--scrollbar-w);
+}
+
+.todo-list::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--scrollbar-thumb);
+}
+
+.todo-list::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.todo-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* --- Voce (item) -------------------------------------------------------------
+   Carta --surface-card con bordo subtle, radius-md, padding 8px 10px,
+   altezza minima token. Layout: [grip] [checkbox] [testo] [azioni].
+   Le azioni sono sempre visibili (mai solo in hover): il pericolo si
+   accende in rosso solo in hover/focus, mai blocco pieno permanente.
+   La classe .completed sta sulla voce; il selettore sul testo copre
+   anche il markup attuale che la mette sullo span del testo.       */
+
+.todo-item {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--list-row-min-h);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--text-primary);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
+}
+
+.todo-item:hover {
+  background: var(--surface-card-hover);
+}
+
+.todo-item:focus-within {
+  border-color: var(--border-strong);
+}
+
+.todo-item.completed {
+  background: color-mix(in srgb, var(--surface-card) 60%, transparent);
+}
+
+.todo-item.completed:hover {
+  background: var(--surface-card-hover);
+}
+
+.todo-item.completed .todo-text,
+.todo-item .todo-text.completed {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Grip di trascinamento (6 punti, decorativo per SR): spazio riservato
+   sempre (nessun salto di layout), visibile in hover e a focus dentro
+   la riga; sempre visibile a mezz'attenuazione in stretto e con touch. */
+
+.todo-drag-handle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  color: var(--text-muted);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+.todo-drag-handle svg {
+  display: block;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.todo-item:hover .todo-drag-handle,
+.todo-item:focus-within .todo-drag-handle,
+.todo-item.is-dragging .todo-drag-handle {
+  opacity: 1;
+}
+
+.todo-item.is-dragging {
+  cursor: grabbing;
+}
+
+/* Checkbox custom: il markup riusa .ui-checkbox di components.css
+   (vero input per SR e tastiera, casella .ui-checkbox__box). Il
+   contenitore stretto la tiene fuori dal flusso del testo. */
+
+.todo-item .ui-checkbox {
+  flex: none;
+}
+
+/* Testo del to-do: a capo intero, mai ellissi sul contenuto. */
+
+.todo-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+/* Azioni di riga: matita ed elimina, bottoni ghost da 28px con icona
+   16px. Elimina: hover/focus in danger-soft con testo danger-chiaro,
+   niente sfondo rosso pieno. */
+
+.todo-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.todo-actions button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-btn-sm);
+  height: var(--icon-btn-sm);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.todo-actions button svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.todo-edit-btn:hover {
+  background: var(--surface-card-hover);
+  color: var(--text-primary);
+}
+
+.todo-delete-btn:hover,
+.todo-delete-btn:focus-visible,
+.todo-delete-btn.is-focus-visible {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+
+/* --- Modifica inline ---------------------------------------------------------
+   .is-editing sulla voce: maniglia e azioni spariscono, il testo e'
+   sostituito da .todo-edit-input nello stesso spazio (36px). Invio e
+   blur confermano, Esc annulla (comportamento JS, contratto §6).  */
+
+.todo-item.is-editing .todo-drag-handle,
+.todo-item.is-editing .todo-actions,
+.todo-item.is-editing .todo-text {
+  display: none;
+}
+
+.todo-edit-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--control-h-lg);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
+  transition:
+    border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.todo-edit-input:focus {
+  border-color: var(--color-info);
+}
+
+/* --- Drag & drop ---------------------------------------------------------------
+   Voce sollevata: ombra grande, opacita' .9, NESSUNA rotazione.
+   Indicatore di inserimento: linea 2px accento nel gap tra le righe,
+   come pseudo-elemento della voce di destinazione (..is-drop-before /
+   ..is-drop-after, preferiti) oppure elemento .drop-indicator autonomo
+   tra le voci. Il segnaposto mantiene l'altezza della riga trascinata. */
+
+.todo-item.is-dragging {
+  opacity: 0.9;
+  background: var(--surface-card-hover);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  z-index: var(--z-popover);
+}
+
+.todo-item.is-drop-before::before,
+.todo-item.is-drop-after::after {
+  content: "";
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+.todo-item.is-drop-before::before {
+  top: calc((var(--space-2) / -2) - 1px);
+}
+
+.todo-item.is-drop-after::after {
+  bottom: calc((var(--space-2) / -2) - 1px);
+}
+
+.drop-indicator {
+  flex: none;
+  height: 2px;
+  margin-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.todo-placeholder {
+  box-sizing: border-box;
+  flex: none;
+  min-height: var(--list-row-min-h);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  opacity: 0.6;
+}
+
+/* --- Stato vuoto ---------------------------------------------------------------
+   Promozione a .ui-empty-state di states.css (icona, titolo, hint,
+   azione). Override locali: icona 28px, titolo 14px/600 da states.
+   Quando e' visibile la lista (vuota) cede lo spazio: :has non dipende
+   da nodi di testo whitespace dentro la lista. [hidden] lo nasconde. */
+
+.empty-message {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.todo-container:has(> .empty-message:not([hidden])) > .todo-list {
+  flex: none;
+}
+
+.empty-message .ui-empty-state__icon {
+  width: calc(var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1));
+  color: var(--text-muted);
+}
+
+/* --- Focus ring ------------------------------------------------------------------
+   Unico anello del sistema su ogni controllo della sidebar. La
+   checkbox custom mostra l'anello sulla casella (components.css); qui
+   la stessa regola copre input, bottoni e simulazione screenshot. */
+
+.sidebarcalendario :focus-visible,
+.sidebarcalendario .is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.resizer-todo:focus-visible,
+.resizer-todo.is-focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Contenitore stretto (container query sulla sidebar) -------------------------
+   220px e sotto: padding laterale ridotto a 12px.
+   200px e sotto: titolo 14px con ellissi, grip sempre visibile,
+   azioni sempre presenti da 28px (default del componente).
+   180px e sotto: form impilato, bottone aggiungi a piena larghezza. */
+
+@container todo (max-width: 219px) {
+  .todo-container {
+    padding-inline: var(--space-3);
+  }
+}
+
+@container todo (max-width: 199px) {
+  .todo-title,
+  .todo-container h1 {
+    font-size: var(--text-body);
+  }
+
+  .todo-drag-handle {
+    opacity: 0.55;
+  }
+
+  .todo-actions button {
+    width: var(--icon-btn-sm);
+    height: var(--icon-btn-sm);
+  }
+
+  .empty-message .ui-empty-state__text {
+    max-width: 200px;
+  }
+}
+
+@container todo (max-width: 179px) {
+  .todo-form {
+    flex-direction: column;
+  }
+
+  .add-button {
+    width: 100%;
+  }
+}
+
+/* --- Puntatore touch: grip visibile, target azioni da 32px --------------------- */
+
+/* Su desktop con spazio sufficiente le azioni compaiono a hover/focus-within
+   (la checkbox è focalizzabile, quindi da tastiera le azioni diventano visibili
+   con Tab dentro la riga); in stretto e touch restano sempre visibili. */
+@container todo (min-width: 200px) {
+  .todo-actions {
+    display: none;
+  }
+
+  .todo-item:hover .todo-actions,
+  .todo-item:focus-within .todo-actions,
+  .todo-item.is-editing .todo-actions {
+    display: inline-flex;
+  }
+}
+
+@media (pointer: coarse) {
+  .todo-actions {
+    display: inline-flex !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .todo-drag-handle {
+    opacity: 0.55;
+  }
+
+  .todo-item:hover .todo-drag-handle,
+  .todo-item:focus-within .todo-drag-handle {
+    opacity: 1;
+  }
+
+  .todo-actions button {
+    width: var(--icon-btn);
+    height: var(--icon-btn);
+  }
+}
+
+/* --- Movimento ridotto -------------------------------------------------------------
+   Niente sollevamento ne' ombra sulla voce trascinata, niente
+   transizioni: gli stati restano comunicati da testo, icona e ARIA.
+   (Le durate token collassano comunque a 0.01ms in tokens.css.)     */
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebarcalendario,
+  .toggle-btn,
+  .toggle-btn svg,
+  .todo-input,
+  .add-button,
+  .todo-item,
+  .todo-drag-handle,
+  .todo-actions button,
+  .todo-edit-input,
+  .resizer-todo,
+  .resizer-todo::after {
+    transition: none;
+  }
+
+  .todo-item.is-dragging {
+    transform: none;
+    box-shadow: none;
+  }
+}

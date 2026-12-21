@@ -1,9 +1,11 @@
+import { AppStorage } from '../../shared/storage.js';
+
 /**
  * Chrome Dino Runner Game Component - Custom Designed for Newtab Extension
  * Visuals: Sleek Dark Neon / Glassmorphism with Spotify Green (#1DB954) accents.
  */
 
-window.DinoGame = (function () {
+export const DinoGame = (function () {
     let canvas, ctx;
     let container;
     let animationReqId = null;

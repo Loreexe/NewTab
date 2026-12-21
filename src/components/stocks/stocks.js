@@ -1,6 +1,13 @@
+import { AppStorage } from '../../shared/storage.js';
+import { getAppStore } from '../../core/store.js';
+import { getCacheEntry, isFresh, ageMs } from '../../core/cache.js';
+import { MESSAGE_TYPES, sendMessage } from '../../core/messages.js';
+import { STOCK_TTL_MS, fetchAllStocks } from '../../core/providers/stocks.js';
+import { showToast } from '../../ui/toast.js';
+
 AppStorage.ready(() => {
-    // Widget disabilitato: evita fetch periodici e inizializzazione inutile.
-    if (AppStorage.getItem('stocks_enabled') !== 'true') return;
+    const store = getAppStore();
+    if (store.get('stocks_enabled') !== true) return;
 
     // DOM Elements
     const addBtn = document.getElementById('stocks-add-btn');
@@ -10,14 +17,22 @@ AppStorage.ready(() => {
     const saveFormBtn = document.getElementById('stocks-save-form');
     const listContainer = document.getElementById('stocks-list');
 
-    // Default assets: BTC, ETH, AAPL, TSLA
-    const storedAssets = AppStorage.getJSON('stocks_assets', null);
-    let assets = Array.isArray(storedAssets) ? storedAssets : [
+    const DEFAULT_ASSETS = [
         { symbol: 'BTC', name: 'Bitcoin', type: 'crypto', apiId: 'bitcoin' },
         { symbol: 'ETH', name: 'Ethereum', type: 'crypto', apiId: 'ethereum' },
         { symbol: 'AAPL', name: 'Apple Inc.', type: 'stock', yahooSymbol: 'AAPL' },
         { symbol: 'TSLA', name: 'Tesla Inc.', type: 'stock', yahooSymbol: 'TSLA' }
     ];
+
+    function loadAssets() {
+        const stored = store.get('stocks_assets');
+        return Array.isArray(stored) ? stored : DEFAULT_ASSETS;
+    }
+    let assets = loadAssets();
+
+    function persistAssets() {
+        store.set('stocks_assets', assets);
+    }
 
     // Toggle add form
     if (addBtn && formPanel) {
@@ -31,7 +46,6 @@ AppStorage.ready(() => {
         });
     }
 
-    // Cancel adding
     if (cancelFormBtn && formPanel) {
         cancelFormBtn.addEventListener('click', () => {
             formPanel.style.display = 'none';
@@ -45,13 +59,11 @@ AppStorage.ready(() => {
             const rawSymbol = symbolInput.value.trim().toUpperCase();
             if (!rawSymbol) return;
 
-            // Check duplicate
             if (assets.some(a => a.symbol === rawSymbol)) {
-                alert('Questo simbolo è già presente!');
+                showToast({ message: 'Questo simbolo è già presente!' });
                 return;
             }
 
-            // Simple heuristics to check if it's crypto (e.g. BTC, ETH, SOL, DOGE, ADA)
             const cryptoMap = {
                 'BTC': 'bitcoin', 'ETH': 'ethereum', 'SOL': 'solana',
                 'DOGE': 'dogecoin', 'ADA': 'cardano', 'XRP': 'ripple',
@@ -66,13 +78,11 @@ AppStorage.ready(() => {
                     type: 'crypto',
                     apiId: cryptoMap[rawSymbol]
                 };
-                
                 assets.push(newAsset);
-                AppStorage.setItem('stocks_assets', JSON.stringify(assets));
+                persistAssets();
                 formPanel.style.display = 'none';
-                fetchAndRenderPrices();
+                requestSync({ showLoading: true });
             } else {
-                // Stock validation via Yahoo Finance v8 chart API
                 const originalBtnText = saveFormBtn.textContent;
                 saveFormBtn.textContent = 'Verifica...';
                 saveFormBtn.disabled = true;
@@ -80,34 +90,31 @@ AppStorage.ready(() => {
                 if (symbolInput) symbolInput.disabled = true;
 
                 try {
-                    const response = await window.AppNet.fetchWithTimeout(
-                        `https://query1.finance.yahoo.com/v8/finance/chart/${rawSymbol}?interval=1d&range=1d`,
-                        {},
-                        10000
-                    );
-                    if (response.ok) {
-                        const data = await response.json();
-                        if (data.chart && data.chart.result && data.chart.result[0]) {
-                            const meta = data.chart.result[0].meta;
-                            newAsset = {
-                                symbol: rawSymbol,
-                                name: meta.longName || meta.shortName || rawSymbol,
-                                type: 'stock',
-                                yahooSymbol: rawSymbol
-                            };
-                            assets.push(newAsset);
-                            AppStorage.setItem('stocks_assets', JSON.stringify(assets));
-                            formPanel.style.display = 'none';
-                            fetchAndRenderPrices();
-                        } else {
-                            alert(`Il simbolo "${rawSymbol}" non è stato trovato su Yahoo Finance.`);
-                        }
+                    const candidate = {
+                        symbol: rawSymbol,
+                        name: rawSymbol,
+                        type: 'stock',
+                        yahooSymbol: rawSymbol
+                    };
+                    const result = await fetchAllStocks([candidate]);
+                    const quote = result && result.prices ? result.prices[rawSymbol] : null;
+                    if (quote && Number.isFinite(quote.price)) {
+                        newAsset = {
+                            symbol: rawSymbol,
+                            name: quote.name || rawSymbol,
+                            type: 'stock',
+                            yahooSymbol: rawSymbol
+                        };
+                        assets.push(newAsset);
+                        persistAssets();
+                        formPanel.style.display = 'none';
+                        requestSync({ showLoading: true });
                     } else {
-                        alert(`Il simbolo "${rawSymbol}" non è stato trovato su Yahoo Finance.`);
+                        showToast({ message: `Il simbolo "${rawSymbol}" non è stato trovato su Yahoo Finance.` });
                     }
                 } catch (err) {
-                    console.error('Errore durante la validazione del simbolo:', err);
-                    alert(`Impossibile verificare il simbolo "${rawSymbol}" a causa di un errore di rete o CORS.`);
+                    console.warn('Errore durante la validazione del simbolo:', err && err.message ? err.message : err);
+                    showToast({ message: `Impossibile verificare il simbolo "${rawSymbol}" a causa di un errore di rete o CORS.` });
                 } finally {
                     saveFormBtn.textContent = originalBtnText;
                     saveFormBtn.disabled = false;
@@ -118,8 +125,6 @@ AppStorage.ready(() => {
         });
     }
 
-    // Helper: generate SVG path from real close prices when available,
-    // otherwise deterministic trend (no random fake data).
     function generateSparkline(changePercent, closes) {
         const width = 50;
         const height = 20;
@@ -135,148 +140,68 @@ AppStorage.ready(() => {
             });
             return `<path d="${d}" class="sparkline-path" />`;
         }
-        // Deterministic fallback: straight trend line, clearly illustrative
         const y2 = changePercent >= 0 ? 4 : height - 4;
         return `<path d="M 0,${height / 2} L ${width},${y2}" class="sparkline-path" opacity="0.5" />`;
     }
 
-    // Evita richieste sovrapposte (intervallo, visibilitychange, add/remove).
-    let pricesInFlight = false;
+    let syncInFlight = false;
+    let lastNotice = null;
 
-    // Fetch live prices and render (with 5-min cache to survive 429/CORS)
-    async function fetchAndRenderPrices() {
-        if (pricesInFlight) return;
-        pricesInFlight = true;
-        try {
-            await fetchAndRenderPricesInner();
-        } finally {
-            pricesInFlight = false;
+    function appendNotice(kind, text, { spinner = false, actionLabel = '', onAction = null } = {}) {
+        if (!listContainer) return;
+        const el = document.createElement('div');
+        const variant = kind === 'error' ? 'danger' : kind;
+        el.className = `ui-notice ui-notice-${variant} stocks-notice`;
+        el.setAttribute('role', variant === 'danger' ? 'alert' : 'status');
+        if (spinner) {
+            const sp = document.createElement('span');
+            sp.className = 'ui-spinner';
+            sp.setAttribute('aria-hidden', 'true');
+            el.appendChild(sp);
         }
+        const msg = document.createElement('span');
+        msg.textContent = text;
+        el.appendChild(msg);
+        if (actionLabel && typeof onAction === 'function') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ui-notice-action';
+            btn.textContent = actionLabel;
+            btn.addEventListener('click', onAction);
+            el.appendChild(btn);
+        }
+        listContainer.appendChild(el);
     }
 
-    async function fetchAndRenderPricesInner() {
-        if (!listContainer || document.hidden) return;
-        
-        // Show loading state initially if empty
-        if (listContainer.children.length === 0) {
-            listContainer.textContent = "";
-            const loading = document.createElement('div');
-            loading.style.cssText = "font-size:11px;color:rgba(255,255,255,0.4);text-align:center;padding:12px;";
-            loading.textContent = "Aggiornamento prezzi...";
-            listContainer.appendChild(loading);
-        }
-
-        let prices = {};
-        let cache = null;
-        try {
-            cache = JSON.parse(AppStorage.getItem('stocks_cache') || 'null');
-        } catch (e) { cache = null; }
-        const cacheValid = cache && (Date.now() - cache.ts < 5 * 60 * 1000) && cache.prices;
-
-        // 1. Fetch Crypto prices via CoinGecko API (open CORS)
-        const cryptoAssets = assets.filter(a => a.type === 'crypto');
-        if (cryptoAssets.length > 0) {
-            const ids = cryptoAssets.map(a => a.apiId).join(',');
-            try {
-                const response = await window.AppNet.fetchWithTimeout(
-                    `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`,
-                    {},
-                    12000
-                );
-                if (response.ok) {
-                    const data = await response.json();
-                    cryptoAssets.forEach(a => {
-                        if (data[a.apiId]) {
-                            prices[a.symbol] = {
-                                price: data[a.apiId].usd,
-                                change: data[a.apiId].usd_24h_change || 0
-                            };
-                        }
-                    });
-                } else if (response.status === 429 && cacheValid) {
-                    console.warn('CoinGecko 429, uso cache');
-                }
-            } catch (err) {
-                console.warn('Errore fetch CoinGecko:', err.message);
-            }
-        }
-
-        // 2. Fetch Stocks prices via Yahoo Finance API v8 Chart endpoint (individual fetches using Promise.all)
-        const stockAssets = assets.filter(a => a.type === 'stock');
-        if (stockAssets.length > 0) {
-            try {
-                await Promise.all(stockAssets.map(async (asset) => {
-                    try {
-                        const response = await window.AppNet.fetchWithTimeout(
-                            `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(asset.yahooSymbol)}?interval=1h&range=5d`,
-                            {},
-                            12000
-                        );
-                        if (response.ok) {
-                            const data = await response.json();
-                            if (data.chart && data.chart.result && data.chart.result[0]) {
-                                const meta = data.chart.result[0].meta;
-                                const price = meta.regularMarketPrice;
-                                const prevClose = meta.chartPreviousClose;
-                                const change = prevClose ? ((price - prevClose) / prevClose) * 100 : 0;
-                                let closes = null;
-                                try {
-                                    const q = data.chart.result[0].indicators?.quote?.[0]?.close;
-                                    if (Array.isArray(q)) closes = q.filter(v => typeof v === 'number').slice(-30);
-                                } catch (e) { closes = null; }
-                                prices[asset.symbol] = {
-                                    price: price,
-                                    change: change,
-                                    closes: closes,
-                                    name: meta.longName || meta.shortName || asset.name
-                                };
-                            }
-                        }
-                    } catch (err) {
-                        console.warn(`Errore fetch per ${asset.symbol}:`, err.message);
-                    }
-                }));
-            } catch (err) {
-                console.error('Errore globale fetch stock:', err);
-            }
-        }
-
-        // Merge cache for missing symbols (no fake data: N/D if still missing)
-        if (cacheValid) {
-            Object.keys(cache.prices).forEach(sym => {
-                if (!prices[sym] && assets.some(a => a.symbol === sym)) {
-                    prices[sym] = cache.prices[sym];
-                    prices[sym]._cached = true;
-                }
-            });
-        }
-        // Save fresh prices to cache (strip _cached flag)
-        try {
-            const toCache = {};
-            Object.keys(prices).forEach(k => {
-                const { _cached, ...rest } = prices[k];
-                if (rest.price) toCache[k] = rest;
-            });
-            if (Object.keys(toCache).length > 0) {
-                AppStorage.setItem('stocks_cache', JSON.stringify({ ts: Date.now(), prices: toCache }));
-            }
-        } catch (e) { /* quota ignore */ }
-
-        // Render assets list
+    function renderAssetList(prices, { cached = false, notice = null } = {}) {
+        if (!listContainer) return;
         listContainer.textContent = '';
+
+        if (notice) {
+            lastNotice = notice;
+            appendNotice(notice.kind, notice.text, notice);
+        } else {
+            lastNotice = null;
+        }
+
         if (assets.length === 0) {
             const empty = document.createElement('div');
-            empty.style.cssText = "font-size:11px;color:rgba(255,255,255,0.4);text-align:center;padding:12px;";
-            empty.textContent = "Nessun titolo attivo. Clicca su + per aggiungerne.";
+            empty.className = 'ui-empty-state stocks-empty';
+            const title = document.createElement('strong');
+            title.textContent = 'Nessun titolo attivo';
+            const hint = document.createElement('span');
+            hint.textContent = 'Clicca su + per aggiungerne.';
+            empty.appendChild(title);
+            empty.appendChild(hint);
             listContainer.appendChild(empty);
             return;
         }
 
         let namesChanged = false;
         assets.forEach(asset => {
-            let data = prices[asset.symbol];
+            const raw = prices ? prices[asset.symbol] : null;
+            const data = raw ? Object.assign({}, raw, cached ? { _cached: true } : {}) : null;
 
-            // Override name if resolved by API (persistito una volta a fine render)
             if (data && data.name && data.name !== asset.name) {
                 asset.name = data.name;
                 namesChanged = true;
@@ -340,12 +265,11 @@ AppStorage.ready(() => {
             itemDiv.appendChild(right);
             itemDiv.appendChild(deleteBtn);
 
-            // Aggiungi click listener in modo programmatico per conformità con MV3 CSP
             deleteBtn.addEventListener('click', () => {
                 if (confirm(`Rimuovere ${asset.symbol} dalla lista?`)) {
                     assets = assets.filter(a => a.symbol !== asset.symbol);
-                    AppStorage.setItem('stocks_assets', JSON.stringify(assets));
-                    fetchAndRenderPrices();
+                    persistAssets();
+                    renderFromCache();
                 }
             });
 
@@ -353,14 +277,119 @@ AppStorage.ready(() => {
         });
 
         if (namesChanged) {
-            AppStorage.setItem('stocks_assets', JSON.stringify(assets));
+            persistAssets();
         }
     }
 
-    // Refresh prices every 60 seconds (30s hammerava i rate-limit gratuiti)
-    fetchAndRenderPrices();
-    setInterval(fetchAndRenderPrices, 60000);
-    document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) fetchAndRenderPrices();
+    function renderFromCache({ suppressRefresh = false } = {}) {
+        const cache = getCacheEntry(store, 'stocks_cache');
+        const fresh = isFresh(cache, STOCK_TTL_MS);
+        if (cache && cache.prices) {
+            if (fresh) {
+                renderAssetList(cache.prices, { cached: false });
+                return;
+            }
+            const ageMin = Math.max(1, Math.round(ageMs(cache) / 60000));
+            renderAssetList(cache.prices, {
+                cached: true,
+                notice: {
+                    kind: 'warning',
+                    text: `Prezzi in cache (${ageMin} min fa).`,
+                    actionLabel: 'Riprova',
+                    onAction: () => requestSync({ showLoading: true })
+                }
+            });
+            if (!suppressRefresh) requestSync();
+            return;
+        }
+
+        renderAssetList({}, {
+            cached: false,
+            notice: { kind: 'info', text: 'Aggiornamento prezzi...', spinner: true }
+        });
+        if (!suppressRefresh) requestSync({ showLoading: true });
+    }
+
+    async function requestSync({ showLoading = false } = {}) {
+        if (syncInFlight) return;
+        syncInFlight = true;
+        if (showLoading) {
+            renderAssetList({}, {
+                cached: false,
+                notice: { kind: 'info', text: 'Aggiornamento prezzi...', spinner: true }
+            });
+        }
+        try {
+            const response = await sendMessage(MESSAGE_TYPES.SYNC_NOW);
+            if (!response || !response.ok) {
+                throw new Error(response && response.error ? response.error : 'Sincronizzazione non riuscita');
+            }
+            const summary = response.summary || {};
+            if (summary.stocks === 'error') {
+                const cache = getCacheEntry(store, 'stocks_cache');
+                if (cache && cache.prices) {
+                    const ageMin = Math.max(1, Math.round(ageMs(cache) / 60000));
+                    renderAssetList(cache.prices, {
+                        cached: true,
+                        notice: {
+                            kind: 'warning',
+                            text: `Prezzi non aggiornati: mostro la cache (${ageMin} min fa).`,
+                            actionLabel: 'Riprova',
+                            onAction: () => requestSync({ showLoading: true })
+                        }
+                    });
+                } else {
+                    renderAssetList({}, {
+                        cached: false,
+                        notice: {
+                            kind: 'error',
+                            text: 'Prezzi non disponibili. Riprova più tardi.',
+                            actionLabel: 'Riprova',
+                            onAction: () => requestSync({ showLoading: true })
+                        }
+                    });
+                }
+            } else {
+                renderFromCache({ suppressRefresh: true });
+            }
+        } catch (err) {
+            const cache = getCacheEntry(store, 'stocks_cache');
+            if (cache && cache.prices) {
+                renderAssetList(cache.prices, {
+                    cached: true,
+                    notice: {
+                        kind: 'warning',
+                        text: 'Prezzi non aggiornati: mostro la cache.',
+                        actionLabel: 'Riprova',
+                        onAction: () => requestSync({ showLoading: true })
+                    }
+                });
+            } else {
+                renderAssetList({}, {
+                    cached: false,
+                    notice: {
+                        kind: 'error',
+                        text: 'Prezzi non disponibili. Riprova più tardi.',
+                        actionLabel: 'Riprova',
+                        onAction: () => requestSync({ showLoading: true })
+                    }
+                });
+            }
+            console.warn('[Stocks] Aggiornamento non riuscito:', err && err.message ? err.message : err);
+        } finally {
+            syncInFlight = false;
+        }
+    }
+
+    AppStorage.onExternalChange((key) => {
+        if (store.get('stocks_enabled') !== true) return;
+        if (key === 'stocks_assets') {
+            assets = loadAssets();
+        }
+        if (key === 'stocks_cache' || key === 'stocks_assets') {
+            renderFromCache({ suppressRefresh: true });
+        }
     });
+
+    renderFromCache();
 });

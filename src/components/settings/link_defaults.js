@@ -1,5 +1,5 @@
 // Configurazione iniziale dei link rapidi nel formato ad array di categorie
-window.DEFAULT_CATEGORIES = [
+export const DEFAULT_CATEGORIES = [
     {
         id: "apps",
         title: "Applicazioni Generali",

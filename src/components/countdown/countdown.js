@@ -1,3 +1,6 @@
+import { AppStorage } from '../../shared/storage.js';
+import { showToast } from '../../ui/toast.js';
+
 AppStorage.ready(() => {
     // Widget disabilitato: evita il ticker da 1 s e il rendering inutile.
     if (AppStorage.getItem('countdown_enabled') !== 'true') return;
@@ -50,13 +53,13 @@ AppStorage.ready(() => {
             const dateStr = dateInput.value;
 
             if (!title || !dateStr) {
-                alert('Inserisci sia un titolo che una data/ora valida!');
+                showToast({ message: 'Inserisci sia un titolo che una data/ora valida!' });
                 return;
             }
 
             const deadline = new Date(dateStr).getTime();
             if (isNaN(deadline) || deadline <= Date.now()) {
-                alert('Scegli una data e ora futura!');
+                showToast({ message: 'Scegli una data e ora futura!' });
                 return;
             }
 

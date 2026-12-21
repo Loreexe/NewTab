@@ -1,6 +1,14 @@
-# Custom New Tab - Estensione Chrome
+# Custom New Tab - Estensione Chrome (v2.0.0)
 
 Una dashboard personale e altamente personalizzabile per la pagina "Nuova Scheda" (New Tab) del tuo browser. Questa estensione trasforma la schermata iniziale in un centro di controllo produttivo, unendo strumenti di lavoro, monitoraggio e intelligenza artificiale.
+
+> **Novità v2.0.0** — riscrittura architetturale e redesign:
+> - **ES Modules nativi** senza bundler, store tipizzato con schema/migrazioni, backup v2 (import v1 preservato), service worker coordinatore con scheduler meteo/stocks e tick sync.
+> - **Calendario e To-Do ridisegnati** (design system a token, container query, accessibilità, dialog nativi; To-Do con modifica inline, drag & drop e `Alt+↑/↓`).
+> - **Chat agente**: modalità *Agente* con lettura schede browser (`tabs`/`scripting` e host permission richiesti on-demand), apertura/navigazione schede, modifica di widget/impostazioni non-segrete/link rapidi/todo/countdown/eventi locali con **card di conferma PRIMA/DOPO**, action log e undo.
+> - **Provider**: RSS diretto (niente rss2json), meteo solo icone locali, chat streaming SSE, OAuth PKCE unificato con access token in `chrome.storage.session`.
+> - **Tooling di sviluppo** in root (`npm test`, `npm run lint`, `npm run test:e2e`, `npm run test:visual`): non fa parte dell'estensione, `src/` resta senza build.
+> - Licenza GPL-3.0 invariata. Dettagli e limiti residui in `docs/rewrite/final-report.md`.
 
 ---
 
